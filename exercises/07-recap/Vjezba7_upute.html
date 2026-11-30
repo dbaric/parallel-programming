@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vježba 7: rekapitulacija</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Vježba 7: rekapitulacija</h1>
+  <p class="lead">Paralelno programiranje, tjedan 7, zadnja vježba prije prvog ispita. Nakon vježbe znate prepoznati i popraviti zastoj, ograničiti broj istodobnih taskova semaforom tako da ga ni iznimka ne pokvari, ispravno čekati na uvjet s Monitor.Wait i pronaći zamke tjedana 1–6 u kratkom kodu.</p>
+
+  <h2>Priprema</h2>
+  <div class="card">
+    <ul class="tight">
+      <li>Visual Studio 2026 ili JetBrains Rider: otvorite <code>Vjezba7/Vjezba7.sln</code>. Visual Studio Code (uz proširenje C# Dev Kit): File &gt; Open Folder, mapa <code>Vjezba7</code>, konfiguracija »Vježba 7: zadatak N«. Naredbeni redak: u mapi zadatka pokrenite <code>dotnet run</code> (npr. <code>cd Zadatak1_Filozofi</code> pa <code>dotnet run</code>).</li>
+      <li>Projekt cilja <b>.NET 10</b> (LTS). Ako imate samo Visual Studio 2022, u datoteci <code>.csproj</code> svakog zadatka (i u <code>.vscode/launch.json</code>) promijenite <code>net10.0</code> u <code>net8.0</code>; zadaci rade jednako.</li>
+      <li>Svaki zadatak je zaseban projekt (mapa <code>ZadatakN_*</code> s datotekom <code>ZadatakN_*.cs</code>) i pokreće se samostalno.</li>
+      <li>Pokrećite u <b>Release</b> konfiguraciji (<code>dotnet run -c Release</code>).</li>
+      <li>U početnim projektima neke su metode prazne ili sadrže grešku: njih mijenjate vi. <code>Main</code> ih već poziva i ispisuje rezultat.</li>
+      <li>Prije vježbe pogledajte predavanje 7 (zastoj, semafor, Monitor.Wait i PulseAll) i sažetke zamki predavanja 1–6.</li>
+    </ul>
+  </div>
+
+  <h2>Zadaci</h2>
+  <div class="card">
+    <h3>Zadatak 1: filozofi za stolom <span class="pill">Zadatak1_Filozofi.cs</span></h3>
+    <p class="muted" style="margin:6px 0">Zadano: 5 filozofa (taskova) i 5 vilica (brava); filozof i jede s vilicama i i (i + 1) % 5 i dok jede drži obje. Metoda <code>Jedi</code> (jedan obrok) i metoda <code>JediLijevaPaDesna</code> (lijeva, pa desna vilica). <code>Main</code> pokreće svaku inačicu, čeka najviše 5 s i ispisuje je li završila, vrijeme i broj obroka po filozofu.</p>
+    <b>Što trebate napraviti:</b>
+    <ol class="tight">
+      <li>Pokrenite program. Što se dogodilo sa zadanom inačicom? Koja su četiri uvjeta za to ispunjena?</li>
+      <li>Napišite metodu <code>JediRedom</code>: isti obroci, filozof i dalje drži obje vilice dok jede, a program uvijek završi.</li>
+      <li>Napišite metodu <code>JediKonobar</code>: kao zadana (lijeva, pa desna), ali uz konobara koji pazi koliko filozofa smije istodobno sjesti za stol. Koliko ih smije biti?</li>
+      <li>Usporedite vrijeme i broj obroka po filozofu u koracima 2 i 3.</li>
+      <li>Neobavezno: napišite <code>JediVratiPaPonovi</code>: ako desna vilica nije slobodna, filozof vrati lijevu i pokuša ponovno. Što pokazuje mjerenje?</li>
+    </ol>
+    <div class="out"><b>Primjer ispisa zadanog koda</b><pre>5 filozofa, svaki 20.000 obroka, rok 5 s
+Zadano, lijeva pa desna: nisu završili nakon 5006 ms, obroka po filozofu: 0 0 1 0 0
+Korak 2, JediRedom: završili nakon 1 ms, obroka po filozofu: 0 0 0 0 0
+Korak 3, JediKonobar: završili nakon 1 ms, obroka po filozofu: 0 0 0 0 0
+Korak 5, JediVratiPaPonovi: završili nakon 1 ms, obroka po filozofu: 0 0 0 0 0</pre></div>
+  </div>
+
+  <div class="card">
+    <h3>Zadatak 2: parkiralište <span class="pill">Zadatak2_Parkiraliste.cs</span></h3>
+    <p class="muted" style="margin:6px 0">Zadano: parkiralište s 3 mjesta (polje <code>mjesta</code>, <code>SemaphoreSlim</code> s 3 dozvole) i metoda <code>Stoji</code>: auto stoji 50 ms na parkiralištu; ako su kvarovi uključeni, svaki četvrti auto se pokvari (iznimka). <code>Main</code> pušta 20 auta (taskova) istodobno, dvaput (bez kvarova i s kvarovima), čeka najviše 3 s i ispisuje koliko je auta najviše bilo istodobno i jesu li svi otišli.</p>
+    <b>Što trebate napraviti:</b>
+    <ol class="tight">
+      <li>Pokrenite program. Koliko je auta istodobno na parkiralištu?</li>
+      <li>Promijenite metodu <code>Parkiraj</code> tako da na parkiralištu nikad nije više od 3 auta.</li>
+      <li>Pokrenite ponovno i pogledajte dio s kvarovima. Jesu li svi auti otišli? Zašto?</li>
+      <li>Popravite: najviše 3 auta i svi auti odu, i oni koji se pokvare.</li>
+    </ol>
+    <div class="out"><b>Primjer ispisa zadanog koda</b><pre>Bez kvarova: najviše istodobno 12 (najviše 3: ne), otišlo 20 od 20 (svi otišli: da)
+S kvarovima: najviše istodobno 12 (najviše 3: ne), otišlo 20 od 20 (svi otišli: da)</pre></div>
+  </div>
+
+  <div class="card">
+    <h3>Zadatak 3: red poruka <span class="pill">Zadatak3_RedPoruka.cs</span></h3>
+    <p class="muted" style="margin:6px 0">Zadano: klasa <code>RedPoruka</code> s metodama <code>Stavi</code>, <code>Zatvori</code> i <code>Uzmi</code> (čeka dok poruke nema; nakon <code>Zatvori</code> i praznog reda vraća <code>null</code>), napisana s <code>Monitor.Wait</code> i <code>Monitor.PulseAll</code>. <code>Main</code> tri puta: jedan producent stavi 200.000 poruka i zatvori red, četiri potrošača uzimaju poruke dok ne dobiju <code>null</code>. Ispisuje broj uzetih poruka, koliko je puta <code>Uzmi</code> bacio iznimku i je li svaka poruka uzeta točno jednom.</p>
+    <b>Što trebate napraviti:</b>
+    <ol class="tight">
+      <li>Pokrenite program. Što ne valja? Zašto?</li>
+      <li>Popravite klasu <code>RedPoruka</code>: svaka poruka uzeta točno jednom, a <code>Uzmi</code> ne baca iznimku.</li>
+      <li>Zašto <code>Zatvori</code> koristi <code>PulseAll</code>, a ne <code>Pulse</code>? Što bi se dogodilo s <code>Pulse</code>?</li>
+    </ol>
+    <div class="out"><b>Primjer ispisa zadanog koda</b><pre>Pokušaj 1: uzeto 200.000, Uzmi bacio iznimku 245.441 puta, svaka poruka točno jednom: da
+Pokušaj 2: uzeto 200.000, Uzmi bacio iznimku 238.398 puta, svaka poruka točno jednom: da
+Pokušaj 3: uzeto 200.000, Uzmi bacio iznimku 238.202 puta, svaka poruka točno jednom: da</pre></div>
+  </div>
+
+  <div class="card">
+    <h3>Zadatak 4: pet grešaka <span class="pill">Zadatak4_PetGresaka.cs</span></h3>
+    <p class="muted" style="margin:6px 0">Zadano: pet kratkih metoda; svaka ima jednu grešku iz tjedana 1–6. <code>Main</code> svaku pokrene tri puta i ispiše očekivani i dobiveni rezultat.</p>
+    <b>Što trebate napraviti:</b>
+    <ol class="tight">
+      <li>Za svaku metodu: koja je zamka i kako se vidi u ispisu?</li>
+      <li>Popravite svaku metodu tako da uvijek daje očekivano. Ne mijenjajte što metoda računa, nego kako.</li>
+      <li>Za svaku napišite jednu rečenicu: zašto je bila kriva i zašto je sada ispravna.</li>
+    </ol>
+    <div class="out"><b>Primjer ispisa zadanog koda</b><pre>1. Kvadrati(1000): očekivano 332.833.500, dobiveno IndexOutOfRangeException / IndexOutOfRangeException / IndexOutOfRangeException, isto: ne
+2. Brojac(): očekivano 1.200.000, dobiveno 231.028 / 271.779 / 301.268, isto: ne
+3. Brava(): očekivano 1.200.000, dobiveno 253.210 / 238.480 / 271.116, isto: ne
+4. Prefiksi(10^6): očekivano 2.249.389.734.144, dobiveno 93.025.613.584 / 125.689.563.152 / 144.474.307.458, isto: ne
+5. Zbroj(1.000.003, 8): očekivano 500.003.500.006, dobiveno 500.000.500.000 / 500.000.500.000 / 500.000.500.000, isto: ne</pre></div>
+  </div>
+
+  <h2>Predaja</h2>
+  <p>Vježba se evidentira prisustvom (najmanje 70 % termina vježbi). Ocjenjuju se dvije domaće zadaće, o kojima će biti riječi kasnije.</p>
+  <footer>Primjeri ispisa: Release, procesor sa 6 jezgri i 12 logičkih (macOS). Brojke i vremena mijenjaju se od pokretanja do pokretanja. Interaktivni prikaz uz predavanje 7 (mapa »Vizualizacije« tjedna 7): <a href="../Vizualizacije/filozofi.html">filozofi.html</a> (uz zadatke 1 i 3).</footer>
+  </div>
+</body>
+</html>

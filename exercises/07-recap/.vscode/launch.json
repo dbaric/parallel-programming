@@ -1,0 +1,93 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Vježba 7: zadatak 1 (Debug)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-debug",
+      "program": "${workspaceFolder}/Zadatak1_Filozofi/bin/Debug/net10.0/Zadatak1_Filozofi.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Zadatak1_Filozofi",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Vježba 7: zadatak 1 (Release)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-release",
+      "program": "${workspaceFolder}/Zadatak1_Filozofi/bin/Release/net10.0/Zadatak1_Filozofi.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Zadatak1_Filozofi",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Vježba 7: zadatak 2 (Debug)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-debug",
+      "program": "${workspaceFolder}/Zadatak2_Parkiraliste/bin/Debug/net10.0/Zadatak2_Parkiraliste.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Zadatak2_Parkiraliste",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Vježba 7: zadatak 2 (Release)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-release",
+      "program": "${workspaceFolder}/Zadatak2_Parkiraliste/bin/Release/net10.0/Zadatak2_Parkiraliste.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Zadatak2_Parkiraliste",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Vježba 7: zadatak 3 (Debug)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-debug",
+      "program": "${workspaceFolder}/Zadatak3_RedPoruka/bin/Debug/net10.0/Zadatak3_RedPoruka.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Zadatak3_RedPoruka",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Vježba 7: zadatak 3 (Release)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-release",
+      "program": "${workspaceFolder}/Zadatak3_RedPoruka/bin/Release/net10.0/Zadatak3_RedPoruka.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Zadatak3_RedPoruka",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Vježba 7: zadatak 4 (Debug)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-debug",
+      "program": "${workspaceFolder}/Zadatak4_PetGresaka/bin/Debug/net10.0/Zadatak4_PetGresaka.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Zadatak4_PetGresaka",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Vježba 7: zadatak 4 (Release)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-release",
+      "program": "${workspaceFolder}/Zadatak4_PetGresaka/bin/Release/net10.0/Zadatak4_PetGresaka.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Zadatak4_PetGresaka",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    }
+  ]
+}

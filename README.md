@@ -55,6 +55,7 @@ docker compose down        # stop
 - http://localhost:8080/04-models-async/Vizualizacije/index.html
 - http://localhost:8080/05-periodic-tasks/Vjezba5_upute.html
 - http://localhost:8080/06-prefix-sum/Vjezba6_upute.html
+- http://localhost:8080/07-recap/Vjezba7_upute.html
 
 ### Notes
 
