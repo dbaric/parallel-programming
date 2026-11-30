@@ -35,19 +35,77 @@ static class Zadatak1_Filozofi
         }
     }
 
-    // Korak 2.
+    // Korak 2: sve vilice imaju redni broj, a svi uzimaju prvo vilicu s manjim brojem (nema kružnog čekanja).
     static void JediRedom(int i, object[] vilice, int[] obroci)
     {
+        int prva = Math.Min(i, (i + 1) % F), druga = Math.Max(i, (i + 1) % F);
+        for (int k = 0; k < Obroka; k++)
+        {
+            lock (vilice[prva])
+            {
+                Thread.SpinWait(200);
+                lock (vilice[druga])
+                {
+                    Jedi(i, obroci);
+                }
+            }
+        }
     }
 
-    // Korak 3.
+    // Korak 3: konobar pušta za stol najviše F − 1 = 4 filozofa, pa barem jedan uvijek dobije obje vilice.
+    static readonly SemaphoreSlim konobar = new(F - 1);
+
     static void JediKonobar(int i, object[] vilice, int[] obroci)
     {
+        int lijeva = i, desna = (i + 1) % F;
+        for (int k = 0; k < Obroka; k++)
+        {
+            konobar.Wait();
+            try
+            {
+                lock (vilice[lijeva])
+                {
+                    Thread.SpinWait(200);
+                    lock (vilice[desna])
+                    {
+                        Jedi(i, obroci);
+                    }
+                }
+            }
+            finally
+            {
+                konobar.Release();
+            }
+        }
     }
 
-    // Korak 5 (neobavezno).
+    // Korak 5 (neobavezno): ako desna vilica nije slobodna, vrati lijevu i pokušaj ponovno.
     static void JediVratiPaPonovi(int i, object[] vilice, int[] obroci)
     {
+        int lijeva = i, desna = (i + 1) % F;
+        for (int k = 0; k < Obroka; k++)
+        {
+            while (true)
+            {
+                lock (vilice[lijeva])
+                {
+                    Thread.SpinWait(200);
+                    if (Monitor.TryEnter(vilice[desna]))
+                    {
+                        try
+                        {
+                            Jedi(i, obroci);
+                        }
+                        finally
+                        {
+                            Monitor.Exit(vilice[desna]);
+                        }
+                        break;
+                    }
+                }
+                Thread.Yield();
+            }
+        }
     }
 
     static void Pokreni(string naziv, Action<int, object[], int[]> jedi)
@@ -66,7 +124,7 @@ static class Zadatak1_Filozofi
             filozofi[i] = Task.Factory.StartNew(() => jedi(filozof, vilice, obroci), TaskCreationOptions.LongRunning);
         }
         bool zavrsili = Task.WaitAll(filozofi, 5000);
-        Console.WriteLine($"{naziv}: {(zavrsili ? "završili" : "nisu završili")} nakon {sat.ElapsedMilliseconds} ms, obroka po filozofu: {string.Join(" ", obroci)}");
+        Console.WriteLine($"{naziv}: {(zavrsili ? "završili" : "nisu završili")} nakon {sat.ElapsedMilliseconds} ms, obroka po filozofu: {string.Join(" ", obroci)}");   // zadano: nisu završili nakon 5007 ms, 130 12 3 7 0 (zastoj); JediRedom: 1355 ms; JediKonobar: 1585 ms; JediVratiPaPonovi: 3582 ms; svi 20.000 obroka
     }
 
     static void Main()

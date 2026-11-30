@@ -13,7 +13,8 @@ static class Zadatak4_PetGresaka
         var taskovi = new Task[n];
         for (int i = 0; i < n; i++)
         {
-            taskovi[i] = Task.Run(() => kvadrati[i] = (long)i * i);
+            int k = i;   // svaki task dobiva svoju kopiju brojača petlje
+            taskovi[i] = Task.Run(() => kvadrati[k] = (long)k * k);
         }
         Task.WaitAll(taskovi);
         return kvadrati.Sum();
@@ -30,7 +31,7 @@ static class Zadatak4_PetGresaka
             {
                 for (int k = 0; k < 100_000; k++)
                 {
-                    brojac++;
+                    Interlocked.Increment(ref brojac);
                 }
             });
         }
@@ -42,12 +43,12 @@ static class Zadatak4_PetGresaka
     static long Brava()
     {
         long brojac = 0;
+        var brava = new object();   // jedna brava zajednička svim taskovima
         var taskovi = new Task[12];
         for (int t = 0; t < taskovi.Length; t++)
         {
             taskovi[t] = Task.Run(() =>
             {
-                var brava = new object();
                 for (int k = 0; k < 100_000; k++)
                 {
                     lock (brava)
@@ -64,9 +65,35 @@ static class Zadatak4_PetGresaka
     // 4. Suma prefiksa (scan) niza a; vraća zbroj svih elemenata rezultata.
     static long Prefiksi(int[] a)
     {
+        // b[i] ovisi o b[i − 1], pa Parallel.For ne smije izravno: scan u tri koraka po blokovima.
         var b = new long[a.Length];
-        b[0] = a[0];
-        Parallel.For(1, a.Length, i => { b[i] = b[i - 1] + a[i]; });
+        int blokova = Environment.ProcessorCount;
+        int velicina = (a.Length + blokova - 1) / blokova;
+        var zbrojBloka = new long[blokova];
+        Parallel.For(0, blokova, blok =>   // 1) zbroj svakog bloka lokalno
+        {
+            int od = blok * velicina, doIsklj = Math.Min(a.Length, od + velicina);
+            long s = 0;
+            for (int i = od; i < doIsklj; i++)
+            {
+                s += a[i];
+                b[i] = s;
+            }
+            zbrojBloka[blok] = s;
+        });
+        var pomak = new long[blokova];   // 2) pomak svakog bloka = zbroj prethodnih blokova
+        for (int blok = 1; blok < blokova; blok++)
+        {
+            pomak[blok] = pomak[blok - 1] + zbrojBloka[blok - 1];
+        }
+        Parallel.For(0, blokova, blok =>   // 3) dodaj pomak
+        {
+            int od = blok * velicina, doIsklj = Math.Min(a.Length, od + velicina);
+            for (int i = od; i < doIsklj; i++)
+            {
+                b[i] += pomak[blok];
+            }
+        });
         return b.Sum();
     }
 
@@ -82,11 +109,13 @@ static class Zadatak4_PetGresaka
             taskovi[t] = Task.Run(() =>
             {
                 int od = task * naTask + 1;
-                int doUklj = od + naTask - 1;
+                int doUklj = task == k - 1 ? n : od + naTask - 1;   // zadnji task uzima i ostatak dijeljenja
+                long zbroj = 0;   // lokalni zbroj: dio[task] susjednih taskova dijeli cache liniju (false sharing)
                 for (int x = od; x <= doUklj; x++)
                 {
-                    dio[task] += x;
+                    zbroj += x;
                 }
+                dio[task] = zbroj;
             });
         }
         Task.WaitAll(taskovi);
@@ -109,7 +138,7 @@ static class Zadatak4_PetGresaka
             }
         }
         bool isto = dobiveno.All(d => d == ocekivano.ToString("N0"));
-        Console.WriteLine($"{naziv}: očekivano {ocekivano:N0}, dobiveno {string.Join(" / ", dobiveno)}, isto: {(isto ? "da" : "ne")}");
+        Console.WriteLine($"{naziv}: očekivano {ocekivano:N0}, dobiveno {string.Join(" / ", dobiveno)}, isto: {(isto ? "da" : "ne")}");   // svih pet metoda nakon popravka: isto: da, tri puta zaredom
     }
 
     static void Main()

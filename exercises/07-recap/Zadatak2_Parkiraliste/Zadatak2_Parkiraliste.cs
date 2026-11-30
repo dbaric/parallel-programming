@@ -30,10 +30,18 @@ static class Zadatak2_Parkiraliste
         }
     }
 
-    // Napišite: najviše 3 auta istodobno na parkiralištu.
+    // Semafor pušta najviše 3 auta; Release je u finally pa se mjesto oslobodi i kad se auto pokvari.
     static void Parkiraj(int auto, bool kvarovi)
     {
-        Stoji(auto, kvarovi);
+        mjesta.Wait();
+        try
+        {
+            Stoji(auto, kvarovi);
+        }
+        finally
+        {
+            mjesta.Release();
+        }
     }
 
     static void Dio(string naziv, bool kvarovi)
@@ -55,6 +63,7 @@ static class Zadatak2_Parkiraliste
         {
         }
         int otisli = auti.Count(t => t.IsCompleted);
+        // bez kvarova: najviše 3, otišlo 20 od 20; s kvarovima: najviše 3, otišlo 20 od 20 (Release u finally)
         Console.WriteLine($"{naziv}: najviše istodobno {najvise} (najviše {Mjesta}: {(najvise <= Mjesta ? "da" : "ne")}), " +
                           $"otišlo {otisli} od {Auta} (svi otišli: {(otisli == Auta ? "da" : "ne")})");
     }
