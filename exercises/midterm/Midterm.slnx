@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="LIB/LIB.csproj" />
+  <Project Path="Zadatak_C_OgraniceniSpremnik/Zadatak_C_OgraniceniSpremnik.csproj" />
+  <Project Path="Zadatak_P5_SvojstvaNiza/Zadatak_P5_SvojstvaNiza.csproj" />
+</Solution>
