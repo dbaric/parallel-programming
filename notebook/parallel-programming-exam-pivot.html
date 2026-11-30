@@ -1,0 +1,1917 @@
+<title>Paralelno programiranje: ispit, skraćeno</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: jedna obitelj fonta (Inter), osnovna jedinica razmaka 8px, jedan stupac teksta od 680px, uvlačivo kazalo lijevo, izvori kao tihe bilješke. */
+:root{
+  --u:8px;
+  --bg:#ffffff; --fg:#1f2328; --muted:#5b6470; --faint:#8b94a1; --line:#e5e8ec; --soft:#f5f7f9;
+  --accent:#1457d2; --accent-soft:#eaf1fd; --nbc:#1a6b45; --warn:#8a5a00; --warn-soft:#fdf3dc;
+  --del:#fdecec; --del-fg:#8a1f1f; --add:#e8f6ec; --add-fg:#14603c;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --rail:288px; --top:52px;
+  /* skala: xs 12 / s 14 / base 17 / lede 20 / h3 22 / h2 32 / h1 44, nista izvan nje */
+  --xs:12px; --s:14px; --base:17px; --lede:20px; --h3:22px; --h2:32px; --h1:44px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1216; --fg:#e4e7eb; --muted:#9aa3af; --faint:#6f7885; --line:#242a32; --soft:#171b21;
+  --accent:#7fa9ff; --accent-soft:#17233b; --nbc:#6fcf9f; --warn:#f0c377; --warn-soft:#2e2511; color-scheme:dark;
+  --del:#3a1e21; --del-fg:#ffb4b4; --add:#17331f; --add-fg:#8fe3ae}}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --fg:#e4e7eb; --muted:#9aa3af; --faint:#6f7885; --line:#242a32; --soft:#171b21;
+  --accent:#7fa9ff; --accent-soft:#17233b; --nbc:#6fcf9f; --warn:#f0c377; --warn-soft:#2e2511; color-scheme:dark;
+  --del:#3a1e21; --del-fg:#ffb4b4; --add:#17331f; --add-fg:#8fe3ae}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:var(--base);line-height:1.7;font-weight:400;
+  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+/* plutajuća traka s tri gumba, bez zaglavlja */
+.dock{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;align-items:stretch;background:var(--fg);color:var(--bg);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:4px;gap:2px;max-width:calc(100vw - 24px)}
+.dock button{font:inherit;font-size:var(--s);font-weight:500;line-height:1;color:inherit;background:transparent;border:0;border-radius:999px;padding:12px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.dock button:hover{background:color-mix(in srgb,var(--bg) 16%,transparent)}
+.dock button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dock .ico{flex:none}
+.dock [aria-pressed="true"] .bm{fill:currentColor}
+.dock [aria-pressed="true"] .sl{display:none}
+.dock [aria-pressed="false"]{opacity:.75}
+.dock .sep{width:1px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin:8px 2px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:90;pointer-events:none}
+.btn:focus-visible,.ref:focus-visible,#card button:focus-visible,nav a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* raspored: jedan stupac, kazalo kao ladica */
+.shell{display:block;max-width:880px;margin:0 auto}
+/* tekst ostaje na 680px (čitljiva duljina retka); tablice, widgeti i kod smiju biti širi */
+main > :not(section):not(.chapter),.chapter > :not(.viz):not(.tw):not(pre):not(.diff){max-width:680px;margin-left:auto;margin-right:auto}
+nav.rail{position:fixed;z-index:80;left:0;top:0;bottom:0;width:min(340px,90vw);overflow:auto;background:var(--bg);border-right:1px solid var(--line);
+  padding:16px 16px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));font-size:var(--s);line-height:1.45;transform:translateX(-102%);transition:transform .2s}
+body.rail-on nav.rail{transform:none;box-shadow:0 0 48px rgba(0,0,0,.25)}
+nav.rail .rh{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-weight:600;font-size:var(--base)}
+nav.rail .rh button{font:inherit;font-size:var(--s);border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+nav.rail a{display:block;color:var(--muted);text-decoration:none;padding:6px 8px;border-radius:6px}
+nav.rail a:hover{background:var(--soft);color:var(--fg)}
+nav.rail a.ch{font-weight:600;color:var(--fg);margin-top:8px}
+nav.rail a.sec{padding-left:24px}
+nav.rail a.on{color:var(--accent);background:var(--accent-soft)}
+nav.rail .grp{display:none} nav.rail .grp.open{display:block}
+main{min-width:0;padding:64px 0 160px}
+/* naslovnica */
+.kick{font-size:var(--xs);font-weight:600;letter-spacing:.04em;color:var(--accent);margin:0 0 8px}
+h1{font-size:var(--h1);line-height:1.12;letter-spacing:-.025em;font-weight:700;margin:0 0 16px;text-wrap:balance}
+.intro{font-size:var(--lede);line-height:1.6;color:var(--muted);margin:0 0 32px}
+.howto{background:var(--soft);border-radius:12px;padding:16px 24px;margin:0 0 32px;font-size:var(--s);line-height:1.7}
+.howto p{margin:0}
+.toc{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.toc li{margin:0;border-bottom:1px solid var(--line)}
+.toc a{display:flex;gap:16px;align-items:baseline;padding:12px 0;color:var(--fg);text-decoration:none;font-weight:500;font-size:var(--base);line-height:1.4}
+.toc a b{display:none}
+.toc a:hover span{color:var(--accent)}
+/* poglavlja */
+section.chapter{padding-top:96px}
+section.chapter:first-of-type{padding-top:64px}
+section.chapter>h2{font-size:var(--h2);line-height:1.2;letter-spacing:-.02em;font-weight:700;margin:0 0 24px;text-wrap:balance}
+
+.lede{font-size:var(--lede);line-height:1.6;color:var(--muted);margin:0 0 24px}
+h3{font-size:var(--h3);line-height:1.3;letter-spacing:-.012em;font-weight:650;margin:56px 0 16px;text-wrap:balance}
+h5{font-size:var(--base);line-height:1.4;font-weight:600;color:var(--muted);margin:24px 0 8px}
+h4{font-size:var(--base);line-height:1.4;font-weight:600;margin:32px 0 8px}
+p{margin:0 0 16px}
+ul,ol{margin:0 0 16px;padding-left:24px}
+li{margin:0 0 8px;padding-left:4px} li:last-child{margin-bottom:0}
+li>ul,li>ol{margin:8px 0 0}
+p,li,td,th{overflow-wrap:break-word}
+b,strong{font-weight:600}
+i,em{font-style:italic}
+.callout{background:var(--accent-soft);border-radius:12px;padding:16px 24px;margin:24px 0;line-height:1.7}
+.callout>:last-child{margin-bottom:0}
+.callout p,.callout ul,.callout ol{margin-bottom:8px}
+.tw{overflow-x:auto;max-width:100%;margin:24px 0}
+table{border-collapse:collapse;font-size:var(--s);line-height:1.5;margin:0;width:100%;display:table}
+th,td{border-bottom:1px solid var(--line);padding:8px 16px 8px 0;text-align:left;vertical-align:middle}
+th{font-weight:600;color:var(--muted);font-size:var(--xs);border-bottom:1px solid var(--fg);white-space:nowrap}
+td:last-child,th:last-child{padding-right:0}
+pre{background:var(--soft);border-radius:12px;padding:16px 24px;overflow-x:auto;font-size:var(--s);line-height:1.6;margin:24px 0}
+code{font-family:var(--mono);font-size:.85em;background:var(--soft);padding:2px 6px;border-radius:6px}
+pre code{background:none;padding:0;font-size:inherit;font-variant-ligatures:none}
+/* diff: crveno = kod iz zbirke, zeleno = naš popravak */
+.diff{background:var(--soft);border-radius:12px;margin:0 0 24px;overflow-x:auto;font-family:var(--mono)}
+.diff pre{margin:0;padding:10px 0;background:none;border-radius:0;font-size:var(--s);line-height:1.55}
+.diff code{display:block;font-size:inherit}
+.diff span{display:block;padding:1px 20px;white-space:pre}
+.diff .del{background:var(--del);color:var(--del-fg)}
+.diff .add{background:var(--add);color:var(--add-fg)}
+.diff .hunk{color:var(--faint);padding-top:10px}
+.diff .hunk:first-child{padding-top:0}
+.diff .muted{color:var(--faint)}
+.diff .mov{color:var(--faint);background:none}
+/* jedan blok koda po zadatku: tabovi Diff / Zadano / Naš kod */
+.codebox{background:var(--soft);border-radius:12px;margin:0 0 24px;overflow:hidden}
+.tabs{display:flex;gap:6px;padding:8px 8px 6px;flex-wrap:wrap}
+.tab{font:inherit;font-size:var(--xs);font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.tab:hover{color:var(--fg)}
+.tab.on{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pane{display:none}
+.pane.on{display:block}
+.codebox pre{margin:0;border-radius:0;background:none}
+.codebox .diff{margin:0;border-radius:0;background:none}
+.codebox .diff pre{padding:8px 0}
+mjx-container[display="true"]{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq{display:block;text-align:center;margin:16px 0}
+.eq .ref{margin-left:0}
+mjx-container[display="true"]{margin:8px 0!important}
+mjx-container:not([display]){white-space:nowrap;overflow:visible}
+.own-tag{font-size:var(--xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:2px 8px;white-space:nowrap;margin-left:4px;display:inline-block;line-height:1.4}
+.own-text{background:var(--warn-soft);border-radius:4px;padding:1px 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* izvori: tiha bilješka uz rečenicu */
+.ref{font-size:var(--xs);line-height:1;font-weight:500;color:var(--faint);cursor:pointer;white-space:nowrap;margin-left:4px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);vertical-align:2px;display:inline-block}
+.ref.nb{color:var(--nbc)}
+.ref:hover,.ref.open{background:var(--soft);color:var(--fg);border-color:var(--faint)}
+body.no-src .ref{display:none}
+#card{position:fixed;z-index:70;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.22);padding:16px 24px;width:min(480px,calc(100vw - 32px));max-height:min(70vh,520px);overflow:auto;font-size:var(--s);line-height:1.5}
+#card[hidden]{display:none}
+#card h5{margin:0 0 8px;font-size:var(--s);font-weight:600;line-height:1.35}
+#card .it+.it{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+#card .row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:start;margin:8px 0 0}
+#card .k{color:var(--muted);font-size:var(--xs);padding-top:2px}
+#card .v{font-family:var(--mono);font-size:var(--xs);word-break:break-all}
+#card button{font:inherit;font-size:var(--xs);border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:2px 8px;cursor:pointer}
+.src-index table{font-size:var(--s)}
+.src-index td:nth-child(2),.src-index td:nth-child(3){font-family:var(--mono);font-size:var(--xs);word-break:break-all;min-width:180px}
+a.xref{color:var(--accent);font-weight:500;text-decoration:none}a.xref:hover{text-decoration:underline}
+.viz{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:16px 24px;margin:24px 0;font-size:var(--s);line-height:1.5}
+.viz p{margin:0 0 12px}.viz .viz-t{font-weight:600;font-size:var(--base)}
+.viz .cap{color:var(--muted);font-size:var(--s);line-height:1.5;margin:12px 0 0}
+.viz .ctl{margin:0 0 12px}.viz .ctl label{display:flex;justify-content:space-between;gap:12px;margin:0 0 4px}
+.viz input[type=range]{width:100%;accent-color:var(--accent)}
+.viz .row2{margin:0 0 12px}.viz .btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.viz button{font:inherit;font-size:var(--s);font-weight:500;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
+.viz button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.viz button:disabled{opacity:.4;cursor:default}
+.viz button:focus-visible,.viz input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.viz .out{margin:0 0 12px}.viz .out b{font-family:var(--mono);font-weight:500;color:var(--accent)}
+.viz .tw{margin:8px 0}.viz ol{margin:0 0 12px;padding-left:24px}
+.viz svg{width:100%;max-width:480px;height:auto;display:block;margin:0 auto}
+.viz svg .tx{font:10px var(--mono);fill:var(--muted)}.viz svg .gl{stroke:var(--line);stroke-width:1}.viz svg .ax{stroke:var(--faint);stroke-width:1}
+.viz svg .ln1{fill:none;stroke:var(--accent);stroke-width:2.5}.viz svg .ln2{fill:none;stroke:var(--warn);stroke-width:1.5}.viz svg .ln3{fill:none;stroke:var(--faint);stroke-width:1.5;stroke-dasharray:2 4}
+.viz svg .lim{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4;opacity:.7}.viz svg .dt{fill:var(--bg);stroke:var(--accent);stroke-width:3}
+.viz .br{display:grid;grid-template-columns:minmax(110px,170px) 1fr auto;gap:8px;align-items:center;margin:4px 0;font-size:var(--xs)}
+.viz .bb{background:var(--line);border-radius:4px;height:12px;overflow:hidden}.viz .bb i{display:block;height:100%}
+.viz .b1{background:var(--faint)}.viz .b2{background:var(--accent)}.viz .b3{background:var(--warn)}.viz .bv{font-family:var(--mono)}
+.viz .cells{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.viz .cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:44px;padding:8px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-family:var(--mono);font-size:var(--base)}
+.viz .cell i{font-style:normal;font-size:var(--xs);line-height:1.3;color:var(--muted);font-weight:400;white-space:nowrap}
+.viz .cell.hi{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.viz .cell.wide{min-width:120px}.viz .cell.src{border-style:dashed;border-color:var(--accent)}
+.viz select{font:inherit;font-size:var(--s);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+.viz .blk{position:relative;display:flex;flex-wrap:wrap;gap:2px;padding:18px 6px 6px;border-radius:8px;border:1px solid var(--line)}
+.viz .blk i{position:absolute;top:2px;left:6px;font-style:normal;font-size:var(--xs);color:var(--muted);white-space:nowrap}
+.viz .blk.b0{background:var(--accent-soft)}.viz .blk.b1{background:var(--warn-soft)}
+.viz .mc{font-family:var(--mono);font-size:var(--xs);min-width:20px;text-align:center}
+.viz .gl-t{font-weight:600;margin:12px 0 4px}
+.own-tag::before{content:"("}.own-tag::after{content:")"}
+@media (max-width:480px){.viz{padding:16px}.viz .br{grid-template-columns:1fr auto}.viz .br .bb{grid-column:1/-1;order:3}}
+
+.viz .tlw{margin:0 0 12px}.viz .tlr{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:center;margin:4px 0;font-size:var(--xs)}
+.viz .tlt{position:relative;height:24px;background:var(--line);border-radius:6px;overflow:hidden}
+.viz .tlt i{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:var(--xs);color:var(--bg);overflow:hidden;white-space:nowrap;border-right:1px solid var(--bg)}
+.viz .sa{background:var(--accent)}.viz .sb{background:var(--warn)}.viz .sw{background:var(--faint)}
+.viz .tlax{display:flex;justify-content:space-between;color:var(--muted);font-family:var(--mono)}.viz .tlax em{font-style:normal}
+.viz table.pl th,.viz table.pl td{padding:4px 6px;text-align:center;min-width:24px;font-size:var(--xs)}.viz table.pl td.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.viz .grid{display:grid;gap:4px;margin:0 auto 12px;max-width:360px}.viz .gc{text-align:center;padding:8px 0;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-family:var(--mono);font-size:var(--xs);color:var(--muted)}
+.viz .gc.dn{background:var(--soft);color:var(--fg)}.viz .gc.hi{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.viz canvas{display:block;width:100%;max-width:300px;height:auto;aspect-ratio:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin:0 auto 12px}
+.viz td.ok{color:var(--fg)}.viz td.bad{color:var(--warn);font-weight:500}
+.viz pre{margin:0 0 12px;padding:12px 16px;font-size:var(--xs)}
+
+.viz .diag{margin:0 0 12px;padding:12px 16px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.viz .drow{display:grid;grid-template-columns:140px 1fr;gap:8px;align-items:center}.viz .dl{font-size:var(--xs);color:var(--muted)}
+.viz .chips{display:flex;flex-wrap:wrap;gap:4px}.viz .chips span{min-width:24px;text-align:center;padding:2px 6px;border-radius:6px;font-family:var(--mono);font-size:var(--xs)}
+.viz .ci{background:var(--accent-soft);color:var(--accent)}.viz .cp{background:var(--accent);color:var(--bg)}.viz .cd{background:var(--warn-soft);color:var(--warn)}
+.viz .darr{text-align:left;padding-left:148px;color:var(--faint);line-height:1}
+@media (max-width:480px){.viz .drow{grid-template-columns:1fr}.viz .darr{padding-left:0}}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}nav.rail{transition:none}}
+/* oznake podrijetla */
+.bdg{font-size:var(--xs);font-weight:600;letter-spacing:.04em;border-radius:6px;padding:2px 8px;white-space:nowrap;vertical-align:2px;display:inline-block;line-height:1.4}
+.bdg.ex{color:var(--nbc);background:color-mix(in srgb,var(--nbc) 14%,var(--bg));border:1px solid var(--nbc)}
+.bdg.dv{color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn)}
+.bdg.zb{color:var(--muted);background:var(--soft);border:1px solid var(--line)}
+h3 .bdg{margin-right:8px;font-size:11px}
+.given{border-left:4px solid var(--nbc);background:color-mix(in srgb,var(--nbc) 6%,var(--bg));border-radius:0 12px 12px 0;padding:16px 24px;margin:24px 0}
+.derived{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:0 12px 12px 0;padding:16px 24px;margin:24px 0}
+.given .gh,.derived .gh{margin:0 0 12px;font-size:var(--s)}
+.given ol,.given ul{margin-bottom:12px}
+.given pre{background:var(--soft)}
+.ans{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:12px}
+.ans .ah{font-weight:600;color:var(--nbc);margin:0 0 8px}
+.ans p:last-child{margin-bottom:0}
+.derived .tw{margin:0}.derived table{font-size:var(--s)}
+.derived td{vertical-align:top;white-space:normal}
+.derived th{white-space:normal}
+.sym{font-size:var(--s);color:var(--muted)}
+main section.chapter>*{max-width:680px!important;margin-left:auto!important;margin-right:auto!important}
+.viz svg{max-width:100%}
+.tw td{white-space:normal}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global',displayAlign:'center'}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+<div id="bar" aria-hidden="true"></div>
+<main>
+<p class="kick">Priprema za prvi ispit · Paralelno programiranje · skraćena verzija</p>
+<h1>Paralelno programiranje: ispit, skraćeno</h1>
+<p class="intro">Poredano prema pravom ispitu: sedam zadataka. Uz svaki je stvarni zadatak s fotografija, pa ono što bi se još moglo pitati u istom obliku, pa gradivo.</p>
+<div class="howto"><p><b>Tri oznake.</b> <span class="bdg ex">S ISPITA</span>: zadatak i odgovor prepisani s fotografija ispita. <span class="bdg dv">IZVEDENO</span>: naš zaključak o tome što bi se još moglo pitati, nije s ispita. <span class="bdg zb">IZ ZBIRKE</span>: gradivo i zadaci iz prethodne zbirke, nepromijenjeni.</p><p><b>Kako učiti.</b> Za svako poglavlje prvo riješite zadatak s ispita zatvorenih očiju, pa pročitajte primjer odgovora. Zatim prođite tablicu „isti oblik, drugi pojmovi”, pa kartice.</p></div>
+<ol class="toc" id="toc"></ol>
+<section id="ch1" class="chapter">
+<h2>Kako izgleda ispit</h2>
+<p class="lede">Sedam zadataka po 5 bodova. Svaki ima dijelove a, b, c i traži kratke odgovore.</p>
+<div class="given"><p class="gh"><span class="bdg ex">S ISPITA</span> <b>Što se vidi na fotografijama</b></p>
+<ul>
+<li>Zadataka je sedam, P1 do P7, svaki <b>5 bodova</b>.</li>
+<li>Svaki zadatak ima dijelove a, b, c, a ponegdje samo a i b. Dio vrijedi od <b>1 do 4 boda</b>.</li>
+<li>Uz zadatke stoji „Primjer odgovora”: odgovori su dugi jednu do četiri rečenice.</li>
+<li>U P3 piše: „Formule su na vrhu liste”. Formule dakle ne treba učiti napamet, ali treba znati s njima računati.</li>
+<li>Samo P4 ima gotov kod. Ostalo je pitanje i odgovor riječima, račun ili kratki zapis koda.</li>
+</ul></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>Teme zadataka</b> · poglavlja 2 do 8 slijede ovaj poredak</p>
+<div class="tw"><table><tr><th>Zadatak</th><th>Tema</th><th>Poglavlje</th></tr>
+<tr><td>P1</td><td>problemi paralelnih programa, delegati, lambda</td><td><a class="xref" href="#ch2">2</a></td></tr>
+<tr><td>P2</td><td>paralelizam podataka, Flynn (SISD/SIMD), tara</td><td><a class="xref" href="#ch3">3</a></td></tr>
+<tr><td>P3</td><td>Amdahl, Fosterov postupak, aglomeracija</td><td><a class="xref" href="#ch4">4</a></td></tr>
+<tr><td>P4</td><td>utrka podataka, lock, Interlocked</td><td><a class="xref" href="#ch5">5</a></td></tr>
+<tr><td>P5</td><td>modeli RAM i PRAM, prekid taska</td><td><a class="xref" href="#ch6">6</a></td></tr>
+<tr><td>P6</td><td>scan, prescan, Blelloch, primjene</td><td><a class="xref" href="#ch7">7</a></td></tr>
+<tr><td>P7</td><td>odabir alata, zastoj</td><td><a class="xref" href="#ch8">8</a></td></tr>
+</table></div></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>Vrste pitanja</b> · glagoli su s ispita, savjet je naš</p>
+<div class="tw"><table><tr><th>Glagol na ispitu</th><th>Gdje se pojavio</th><th>Kako odgovoriti</th></tr>
+<tr><td>Navedite N …</td><td>P1a (3 b.), P3b (2 b.), P6c (1 b.)</td><td>Točno N stavki. Svaka je jedna rečenica. Jedna stavka je otprilike jedan bod.</td></tr>
+<tr><td>Što je …?</td><td>P1b, P7b (po 1 b.)</td><td>Jedna rečenica definicije: „X je tip/stanje u kojem …”.</td></tr>
+<tr><td>Napišite … (kod)</td><td>P1c, P4b</td><td>Samo traženi kod, točne sintakse.</td></tr>
+<tr><td>Zašto … / Obrazložite</td><td>P2a, P2b, P4c, P5a, P5b</td><td>Tvrdnja i razlog. Razlog nosi bodove.</td></tr>
+<tr><td>Izračunajte (uvrstite u formulu)</td><td>P2b, P3a, P6a</td><td>Napišite formulu, uvrštavanje i rezultat.</td></tr>
+<tr><td>Kako se zove … / Kako zatražiti …</td><td>P2c, P5c (po 1 b.)</td><td>Naziv ili jedan poziv.</td></tr>
+<tr><td>Odaberite alat i obrazložite</td><td>P7a (4 × 1 b.)</td><td>Alat plus jedna rečenica zašto baš on, a ne brava.</td></tr>
+<tr><td>Može li …? Obrazložite</td><td>P4c</td><td>Da ili ne, pa razlog.</td></tr>
+</table></div></div>
+<div class="callout"><p><b>Legenda oznaka.</b> <span class="bdg ex">S ISPITA</span> su zadaci i odgovori prepisani s fotografija, bez izmjena sadržaja. <span class="bdg dv">IZVEDENO</span> je naš zaključak o tome što bi se još moglo pitati i kako. To nisu zadaci s ispita. <span class="bdg zb">IZ ZBIRKE</span> je gradivo iz postojeće zbirke, nepromijenjeno.</p></div>
+</section>
+<section id="ch2" class="chapter">
+<h2>P1 · Problemi, delegati, lambda</h2>
+<p class="lede">Što može poći po zlu i kako se zapisuje posao koji se predaje tasku.</p>
+<div class="given"><p class="gh"><span class="bdg ex">S ISPITA</span> <b>P1 · 5 bodova</b> · prepisano s fotografija ispita</p><ol type="a">
+<li>Navedite tri problema koji mogu nastati u paralelnom programu i svaki ukratko objasnite. <i>(3 b.)</i></li>
+<li>Što je delegat? <i>(1 b.)</i></li>
+<li>Napišite lambda izraz koji prima dva cijela broja i vraća njihov zbroj. <i>(1 b.)</i></li></ol><div class="ans"><p class="ah">Primjer odgovora</p><p>a) Prvi problem je data race: dva taska istodobno mijenjaju istu varijablu, pa se jedno ažuriranje izgubi. Drugi je zastoj: svaki task drži jedno sredstvo i čeka ono koje drži drugi, pa nitko ne može nastaviti. Treći je nedeterminizam: redoslijed izvođenja nije zajamčen, pa isti program pri različitim pokretanjima može dati različit rezultat. (Točni su i drugi problemi s predavanja, npr. premali taskovi, loša podjela posla ili slijedni dio.)</p>
+<p>b) Delegat je tip čija je vrijednost referenca na metodu. Zahvaljujući tome metodu možemo spremiti u varijablu ili predati drugoj metodi, kao kad tasku zadajemo posao s <code>Task.Run</code>.</p>
+<p>c) <code>(a, b) =&gt; a + b</code>, na primjer <code>Func&lt;int, int, int&gt; zbroj = (a, b) =&gt; a + b;</code></p></div></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>P1: isti oblik, drugi pojmovi</b> · nije s ispita, zaključeno iz oblika zadataka</p><div class="tw"><table><tr><th>Oblik (kao na ispitu)</th><th>Pojam</th><th>Što treba znati</th></tr><tr><td>Navedite N problema …</td><td>Problemi učinkovitosti</td><td>Premala granularnost (taskovi premali), loša podjela posla (svi čekaju najsporijeg), slijedni dio (Amdahl). Ispit sam kaže da su i oni točni.</td></tr><tr><td>Navedite N …</td><td>Popravci utrke podataka</td><td>Izolacija, nepromjenjivost, <code>lock</code>, <code>Interlocked</code> (poglavlje 5).</td></tr><tr><td>Što je …?</td><td>Action, Func, Predicate</td><td><code>Action</code> ne vraća ništa. <code>Func</code> vraća zadnji navedeni tip. <code>Predicate&lt;T&gt;</code> vraća <code>bool</code>.</td></tr><tr><td>Što je …?</td><td>Closure</td><td>Lambda koja drži samu varijablu, ne njezinu vrijednost. Petlja s taskovima ispisuje 40 40 40 40.</td></tr><tr><td>Što je …?</td><td>Paralelizam i konkurentnost</td><td>Paralelizam: različite jezgre u isto vrijeme. Konkurentnost: jedna jezgra naizmjence.</td></tr><tr><td>Što je …?</td><td>Task, dretva, jezgra, fond dretvi</td><td>Task je posao, dretva radnik, jezgra fizička jedinica. Fond posuđuje dretve taskovima.</td></tr><tr><td>Napišite … (kod)</td><td>Lambda drugih oblika</td><td><code>() =&gt; …</code> za <code>Action</code>. <code>x =&gt; izraz</code> za <code>Func&lt;T,R&gt;</code>. <code>x =&gt; uvjet</code> za <code>Predicate&lt;T&gt;</code>.</td></tr></table></div></div>
+<h3 id="pp"><span class="bdg dv">IZVEDENO</span> Tri problema paralelnog programa</h3>
+<p><b>Pravilo.</b> Problemi ispravnosti: utrka podataka, zastoj, nedeterminizam. Problemi učinkovitosti: premala granularnost, loša podjela posla, slijedni dio.</p>
+<div class="tw"><table><tr><th>Problem</th><th>Značenje</th></tr>
+<tr><td>Utrka podataka</td><td>Dva taska mijenjaju istu varijablu i jedno ažuriranje se izgubi.</td></tr>
+<tr><td>Zastoj</td><td>Svaki task drži jedno sredstvo i čeka sredstvo drugog. Nitko ne napreduje.</td></tr>
+<tr><td>Nedeterminizam</td><td>Redoslijed izvođenja nije zajamčen, pa rezultat može biti različit.</td></tr>
+<tr><td>Premala granularnost</td><td>Stvaranje taskova košta više nego sam posao.</td></tr>
+<tr><td>Loša podjela posla</td><td>Jedan task dobije najviše posla, ostali čekaju.</td></tr>
+<tr><td>Slijedni dio</td><td>Dio koji se ne može podijeliti ograničava ubrzanje.</td></tr>
+</table></div>
+<div class="callout"><p><b>Zapamti.</b> Tri i tri. Knjižnice daju alate, ali ne štite od ovih grešaka.</p></div>
+<h3 id="dl"><span class="bdg dv">IZVEDENO</span> Delegat i lambda</h3>
+<p><b>Pravilo.</b> Delegat je tip čija je vrijednost referenca na metodu. Gotovi delegati: <code>Action</code> (ne vraća ništa), <code>Func&lt;…, R&gt;</code> (zadnji tip je povratni), <code>Predicate&lt;T&gt;</code> (vraća <code>bool</code>). Lambda je metoda bez imena: <code>(a, b) =&gt; a + b</code>.</p>
+<p><b>Zašto.</b> Metodu možemo spremiti u varijablu ili predati drugoj metodi. <code>Task.Run</code> i <code>Parallel.For</code> zato primaju delegat: biblioteka odlučuje kada će se tijelo izvesti.</p>
+<p><b>Primjer.</b> <code>Func&lt;int, int, int&gt; zbroj = (a, b) =&gt; a + b;</code> pa <code>zbroj(2, 3)</code> daje 5.</p>
+<p><b>Pazi.</b> Delegat s više metoda (<code>+=</code>) vraća samo vrijednost zadnje metode. Prazan delegat je <code>null</code>.</p>
+<div class="callout"><p><b>Zapamti.</b> Delegat je tip čija je vrijednost metoda.</p></div>
+<h3 id="a2"><span class="bdg zb">IZ ZBIRKE</span> Paralelizam i konkurentnost</h3>
+<p><b>Pravilo.</b> Paralelizam znači da više jezgri radi istodobno. Konkurentnost znači da jedan procesor prebacuje s jednog taska na drugi.</p>
+<p><b>Pojmovi.</b> Task je posao koji treba obaviti. Dretva je radnik koji taj posao izvodi. Jezgra je fizička jedinica koja stvarno računa.</p>
+<p><b>Zašto.</b> Konkurentnost ne ubrzava račun. Program samo ostaje responzivan dok čeka mrežu ili disk. Prebacivanje može doći usred operacije. Zato greške nastaju u oba slučaja.</p>
+<p><b>Utrka podataka</b> je greška u kojoj dva taska istodobno čitaju i pišu istu varijablu, pa jedan upis prepiše drugi.</p>
+<div class="callout"><p><b>Zapamti.</b> Paralelizam ubrzava. Konkurentnost skriva čekanje. Opasnosti su iste (<a class="xref" href="#e7" title="async/await">async/await</a>).</p></div>
+<h3 id="a4"><span class="bdg zb">IZ ZBIRKE</span> Task, dretva i fond dretvi</h3>
+<p><b>Pravilo.</b> Task je posao, a dretva je radnik. Task pokrećete s <code>Task.Run</code>. Broj računskih dretvi držite blizu broja jezgri.</p>
+<p><b>Pojmovi.</b> Fond dretvi je skup dretvi koje .NET sam stvara i posuđuje taskovima. Raspoređivač je dio sustava koji odlučuje koja dretva ide na koju jezgru.</p>
+<p><b>Zašto.</b> Dretve istog procesa dijele memoriju. Zato dvije dretve mogu mijenjati istu varijablu. Fond odlučuje koji task dobiva koju dretvu. Operacijski sustav odlučuje kada dretva dobiva jezgru. Program ne upravlja prebacivanjem.</p>
+<div class="callout"><p><b>Zapamti.</b> Dijeljena memorija je razlog za utrke podataka. Raspoređivač je izvan naše kontrole.</p></div>
+<h3 id="c4"><span class="bdg zb">IZ ZBIRKE</span> Closure: lambda i varijabla petlje</h3>
+<p><b>Pravilo.</b> Lambda drži samu varijablu, a ne njezinu vrijednost. Varijablu petlje kopirajte u lokalnu varijablu unutar tijela petlje.</p>
+<p><b>Pojmovi.</b> Closure je lambda koja koristi varijablu iz vanjskog koda i drži je živom.</p>
+<p><b>Zašto.</b> Biblioteka odlučuje kada će se tijelo lambde izvesti. Ako se varijabla do tada promijeni, lambda vidi novu vrijednost.</p>
+<p><b>Primjer.</b> Petlja s taskovima ispisuje 40 40 40 40 umjesto 0 10 20 30. Popravak je <code>int j = i;</code>.</p>
+<div class="callout"><p><b>Zapamti.</b> Lambda hvata varijablu, ne vrijednost.</p></div>
+<div class="viz" data-w="closure"></div>
+<h3 id="c5"><span class="bdg zb">IZ ZBIRKE</span> Task.Run, Result, WaitAll i Parallel.For</h3>
+<p><b>Pravilo.</b> <code>Task.Run</code> odmah vraća task. <code>Result</code> blokira dok task ne završi. <code>Task.WaitAll</code> čeka više taskova. <code>Parallel.For(0, n, ...)</code> završi kad završe sve iteracije, a završni indeks nije uključen.</p>
+<p><b>Zašto.</b> Zbog trenutnog povratka dva taska rade zajedno. To vrijedi samo ako sve pokrenete prije prvog čekanja. Kraj petlje je barijera, pa su rezultati nakon nje potpuni.</p>
+<p><b>Pojmovi.</b> Barijera je točka u kojoj svi taskovi moraju završiti prije nego što se nastavi dalje.</p>
+<div class="callout"><p><b>Zapamti.</b> Petlja je sigurna ako svaka iteracija piše samo svoj element. Bez <code>ToArray()</code> lijeni <code>Select</code> pokreće taskove jedan po jedan.</p></div>
+</section>
+<section id="ch3" class="chapter">
+<h2>P2 · Paralelizam podataka, SIMD, tara</h2>
+<p class="lede">Kako se posao dijeli po podacima i što taj podjelu košta.</p>
+<div class="given"><p class="gh"><span class="bdg ex">S ISPITA</span> <b>P2 · 5 bodova</b> · prepisano s fotografija ispita</p><ol type="a">
+<li>Zašto je Monte Carlo procjena broja π dobar primjer paralelizma podataka? <i>(2 b.)</i></li>
+<li>Računa se c[i] = a[i] + b[i] za 18 elemenata. Koliko naredbi zbrajanja izvodi SISD jezgra, a koliko SIMD jezgra koja jednom naredbom zbraja 4 broja? Obrazložite. <i>(2 b.)</i></li>
+<li>Kako se zove dodatni trošak paralelnog programa (stvaranje taskova, čekanje, spajanje rezultata)? <i>(1 b.)</i></li></ol><div class="ans"><p class="ah">Primjer odgovora</p><p>a) Svaka točka se baca i provjerava neovisno o ostalima. Svi taskovi rade istu operaciju, svaki nad svojim dijelom točaka, a na kraju se samo zbroje brojevi točaka koje su pale u krug.</p>
+<p>b) SISD jezgra u jednom koraku zbroji jedan par brojeva, pa treba 18 naredbi. SIMD jezgra jednom naredbom zbroji četiri para: četiri naredbe obrade 16 elemenata, a za preostala dva treba još jedna naredba. Ukupno 5 naredbi, iako zadnja radi samo s dva para.</p>
+<p>c) To je tara (engl. overhead).</p></div></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>P2: isti oblik, drugi pojmovi</b> · nije s ispita, zaključeno iz oblika zadataka</p><div class="tw"><table><tr><th>Oblik (kao na ispitu)</th><th>Pojam</th><th>Što treba znati</th></tr><tr><td>Zašto je … primjer paralelizma podataka?</td><td>Paralelizam podataka</td><td>Isti posao nad različitim dijelovima podataka, dijelovi su neovisni, spajanje tek na kraju. Isto vrijedi za zbroj niza.</td></tr><tr><td>Koliko naredbi …? Obrazložite</td><td>SISD i SIMD</td><td>SISD: <i>n</i> naredbi. SIMD širine <i>w</i>: ⌈<i>n</i>/<i>w</i>⌉ naredbi. Zaokruživanje prema gore je ono što se pita (18 i 4 daju 5).</td></tr><tr><td>Što je … ?</td><td>Flynnove klase</td><td>SISD, SIMD, MISD, MIMD. Svaki C# <code>Task</code> radi na MIMD. <code>if</code> usporava SIMD.</td></tr><tr><td>Kako se zove …?</td><td>Tara, granularnost, barijera</td><td>Tara: dodatni trošak. Granularnost: količina posla po tasku. Barijera: svi čekaju najsporijeg.</td></tr><tr><td>Zašto … ?</td><td>Zašto premali taskovi gube</td><td><i>T(k) ≈ T(seq)/k + režija(k)</i>. Režija raste s brojem taskova.</td></tr><tr><td>Zašto … ?</td><td>Zamke Monte Carla</td><td>Dijeljeni brojač gubi uvećanja, dijeljeni <code>Random</code> vraća 0, <i>N/k</i> gubi ostatak.</td></tr></table></div></div>
+<h3 id="fl"><span class="bdg dv">IZVEDENO</span> Flynn: SISD, SIMD, MIMD i paralelizam podataka</h3>
+<p><b>Pravilo.</b> Flynn dijeli računala po broju tokova naredbi i podataka. SISD: jedna naredba, jedan podatak (običan slijedni program). SIMD: jedna naredba, mnogo podataka (vektorske naredbe, grafička kartica). MISD: rijetko. MIMD: svaka jezgra ima svoje naredbe i podatke (višejezgreni procesor).</p>
+<p class="sym"><b>Slova:</b> <i>n</i> je broj elemenata. <i>w</i> je koliko elemenata SIMD obradi jednom naredbom. Naredbi je SISD <i>n</i>, a SIMD ⌈<i>n</i>/<i>w</i>⌉. Znak ⌈ ⌉ znači zaokruživanje prema gore.</p>
+<p><b>Pojmovi.</b> Paralelizam podataka je isti posao nad različitim dijelovima podataka. Paralelizam zadataka je različiti poslovi istodobno.</p>
+<p><b>Zašto.</b> SIMD jedinica ima jedan tok naredbi, pa svi podaci dobivaju istu naredbu. Zato <code>if</code> usporava SIMD: dio jedinica čeka. Računalo je MIMD s SIMD jedinicama unutar jezgre.</p>
+<p><b>Primjer.</b> 8 elemenata: SISD 8 naredbi, SIMD s 4 elementa po naredbi 2 naredbe.</p>
+<div class="callout"><p><b>Zapamti.</b> SIMD = paralelizam podataka. Zadnja SIMD naredba može biti nepuna.</p></div>
+<h3 id="b6"><span class="bdg zb">IZ ZBIRKE</span> Režija i granularnost</h3>
+<p><b>Pravilo.</b> Vrijeme s k taskova je T(k) ≈ T(seq)/k + režija(k). Svaki task mora imati mnogo više posla od svoje režije.</p>
+<p class="sym"><b>Slova:</b> k je broj taskova. T(seq) je vrijeme sekvencijalnog programa. T(k) je vrijeme s k taskova. režija(k) je dodatno vrijeme za pokretanje, čekanje i spajanje k taskova.</p>
+<p><b>Pojmovi.</b> Režija je dodatno vrijeme koje ne računa ništa korisno. Granularnost je količina posla po tasku.</p>
+<p><b>Zašto.</b> Pokretanje, čekanje najsporijeg i spajanje rezultata plaćaju se po tasku. Zato režija raste s k i ne nestaje dodavanjem jezgri. Mala granularnost znači da režija pojede dobitak.</p>
+<p><b>Primjer.</b> 1000 jedinica posla u 4 taska traje oko 410, a ne 250.</p>
+<div class="callout"><p><b>Zapamti.</b> Premalo posla po tasku: paralelno je sporije od sekvencijalnog.</p></div>
+<div class="viz" data-w="overhead"></div>
+<h3 id="c6"><span class="bdg zb">IZ ZBIRKE</span> Monte Carlo pi i zamke s Random-om i brojačem</h3>
+<p><b>Pravilo.</b> π ≈ 4K/N. Svakom tasku dajte vlastiti <code>Random</code> i vlastiti brojač. Rezultate spojite jednom. Zadnjem tasku dajte ostatak.</p>
+<p class="sym"><b>Slova:</b> N je broj svih bačenih točaka. K je broj točaka unutar četvrtine kruga. K/N je oko π/4.</p>
+<p><b>Zašto.</b> Dijeljeni brojač gubi uvećanja (pi = 0,30134). Dijeljeni <code>Random</code> bez sinkronizacije vraća 0 (pi = 3,99995). Cijepanje N na k dijelova gubi ostatak: N = 1.000.000.007 i k = 8 gubi 7 točaka.</p>
+<div class="callout"><p><b>Zapamti.</b> Izolacija: pi = 3,14168 u 144 ms.</p></div>
+</section>
+<section id="ch4" class="chapter">
+<h2>P3 · Amdahl i Fosterov postupak</h2>
+<p class="lede">Granica ubrzanja i koraci oblikovanja paralelnog programa.</p>
+<div class="given"><p class="gh"><span class="bdg ex">S ISPITA</span> <b>P3 · 5 bodova</b> · prepisano s fotografija ispita</p><p>Formule su na vrhu liste.</p><ol type="a">
+<li>Program na 4 jezgre radi 2,5 puta brže nego na jednoj. Prema Amdahlovu zakonu, koliki se udio P vremena može paralelizirati? Koje se ubrzanje tada ne može prijeći ni uz koliko jezgri? <i>(2 b.)</i></li>
+<li>Navedite četiri koraka Fosterova postupka oblikovanja paralelnog programa. <i>(2 b.)</i></li>
+<li>Koju zamku sprečava korak aglomeracije? <i>(1 b.)</i></li></ol><div class="ans"><p class="ah">Primjer odgovora</p><p>a) Iz Amdahlova zakona: 1 / S = (1 − P) + P / N. Uvrstimo S = 2,5 i N = 4: 0,4 = 1 − P + P/4 = 1 − 0,75 · P, pa je 0,75 · P = 0,6 i P = 0,8. Slijedni dio je onda 0,2, a kad N raste, P / N teži nuli, pa ubrzanje ne može prijeći 1 / 0,2 = 5.</p>
+<p>b) Particioniranje (posao podijelimo na mnogo sitnih zadataka), komunikacija (odredimo koji zadaci trebaju tuđe podatke), aglomeracija (sitne zadatke spojimo u veće) i mapiranje (zadatke dodijelimo jezgrama).</p>
+<p>c) Premale zadatke. Kad je zadatak premalen, stvaranje i raspoređivanje taska traje dulje od samog posla. Zato sitne zadatke spojimo u veće.</p></div></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>P3: isti oblik, drugi pojmovi</b> · nije s ispita, zaključeno iz oblika zadataka</p><div class="tw"><table><tr><th>Oblik (kao na ispitu)</th><th>Pojam</th><th>Što treba znati</th></tr><tr><td>Izračunajte uvrštavanjem</td><td>Amdahl u drugom smjeru</td><td>Zadani P i N: <i>S = 1/((1−P)+P/N)</i>. Zadani S i N: <i>P = (1 − 1/S)/(1 − 1/N)</i>. Granica <i>1/(1−P)</i>. Provjera s ispita: (1 − 0,4)/(1 − 0,25) = 0,8.</td></tr><tr><td>Izračunajte</td><td>Učinkovitost</td><td><i>E = S/N</i>. Za S = 2,5 i N = 4 je E = 0,625.</td></tr><tr><td>Navedite N …</td><td>Gustafson, Karp–Flatt</td><td>Gustafson: <i>S = N − s(N − 1)</i>, veći problem u istom vremenu. Karp–Flatt: <i>e = (1/S − 1/N)/(1 − 1/N)</i>, mjeri slijedni dio iz izmjerenog S. Za S = 2,5 i N = 4 je e = 0,2, isto kao 1 − P.</td></tr><tr><td>Koju zamku sprečava …?</td><td>Koji korak sprječava koju zamku</td><td>Vidi tablicu u kartici „Fosterov postupak”.</td></tr><tr><td>Navedite N …</td><td>Bernsteinovi uvjeti</td><td>Dijelovi smiju raditi zajedno ako se ne siječu: I₁∩O₂, O₁∩I₂, O₁∩O₂ su prazni.</td></tr><tr><td>Što je …?</td><td>Dekompozicija domene i funkcionalna</td><td>Domena: svaka jezgra svoj dio podataka. Funkcionalna: svaki task druga funkcija (protočna obrada).</td></tr></table></div></div>
+<h3 id="b2"><span class="bdg zb">IZ ZBIRKE</span> Ubrzanje, učinkovitost i Amdahlov zakon</h3>
+<p><b>Pravilo.</b> Ubrzanje je S(N) = T(1)/T(N). Učinkovitost je E(N) = S(N)/N. Amdahlov zakon: S(N) = 1 / ((1 − P) + P/N). Granica je 1/(1 − P).</p>
+<p class="sym"><b>Slova:</b> N je broj jezgri. T(1) je vrijeme na jednoj jezgri. T(N) je vrijeme na N jezgri. S je ubrzanje. E je učinkovitost (idealno 1). P je dio vremena koji se može paralelizirati (0,9 znači 90 %). 1 − P je sekvencijalni dio.</p>
+<p><b>Zašto.</b> Sekvencijalni dio traje uvijek jednako. Paralelni se dijeli na N jezgri i traje P/N. Kad N raste, P/N teži u 0. Zato S teži u 1/(1 − P).</p>
+<p><b>Primjer.</b> P = 0,9 i N = 10 daju S = 1/(0,1 + 0,09) ≈ 5,3. Granica je 1/0,1 = 10.</p>
+<div class="callout"><p><b>Zapamti.</b> Prije dodavanja jezgri smanjite sekvencijalni dio. Amdahl daje najbolji mogući slučaj.</p></div>
+<div class="viz" data-w="amdahl"></div>
+<h3 id="gk"><span class="bdg dv">IZVEDENO</span> Gustafson i Karp–Flatt</h3>
+<p><b>Pravilo.</b> Gustafson: <i>S(N) = N − s·(N − 1)</i>. Karp–Flatt: <i>e = (1/S − 1/N) / (1 − 1/N)</i>.</p>
+<p class="sym"><b>Slova:</b> <i>s</i> je slijedni dio izmjeren na N jezgri. <i>e</i> je slijedni dio izračunan iz izmjerenog ubrzanja S. N je broj jezgri.</p>
+<p><b>Zašto.</b> Amdahl drži posao stalnim i pita koliko je brže. Gustafson drži vrijeme stalnim i pita koliko veći problem stane. Ako je <i>e</i> isti za sve N, uzrok je slijedni dio. Ako <i>e</i> raste s N, uzrok je režija ili sklopovlje.</p>
+<p><b>Primjer.</b> s = 0,1 i N = 4 daju S = 0,1 + 4 · 0,9 = 3,7.</p>
+<div class="callout"><p><b>Zapamti.</b> Amdahl prije pisanja koda, Karp–Flatt nakon mjerenja, Gustafson kad posao može rasti.</p></div>
+<h3 id="fo"><span class="bdg dv">IZVEDENO</span> Fosterov postupak (PCAM) i dekompozicija</h3>
+<p><b>Pravilo.</b> Četiri koraka: <b>P</b>articioniranje (podijeli posao na mnogo sitnih zadataka), <b>K</b>omunikacija (koji zadaci trebaju tuđe podatke), <b>A</b>glomeracija (spoji sitne zadatke u veće), <b>M</b>apiranje (dodijeli zadatke jezgrama).</p>
+<p><b>Zašto.</b> Prva dva koraka traže paralelizam i ne ovise o računalu. Zadnja dva prilagođavaju program stvarnom računalu.</p>
+<div class="tw"><table><tr><th>Korak</th><th>Pogrešna odluka</th></tr>
+<tr><td>Particioniranje</td><td><code>zbroj += a[i]</code> u svakoj iteraciji: utrka podataka.</td></tr>
+<tr><td>Komunikacija</td><td>Spajanje djelomičnih zbrojeva je slijedni dio.</td></tr>
+<tr><td>Aglomeracija</td><td>Premali blokovi: režija veća od posla.</td></tr>
+<tr><td>Mapiranje</td><td>Ostatak <i>N/k</i> se gubi, ili je dretvi previše.</td></tr>
+</table></div>
+<p><b>Pojmovi.</b> Dekompozicija domene dijeli podatke (svaka jezgra svoj dio). Funkcionalna dijeli funkcije (svaki task drugi korak, na primjer učitaj, filtriraj, izračunaj).</p>
+<div class="callout"><p><b>Zapamti.</b> Aglomeracija sprječava premale zadatke.</p></div>
+<h3 id="c3"><span class="bdg zb">IZ ZBIRKE</span> Nezavisnost: izolacija i Bernsteinovi uvjeti</h3>
+<p><b>Pravilo.</b> I je skup varijabli koje dio čita. O je skup varijabli koje dio piše. Dijelovi 1 i 2 smiju raditi zajedno ako je I₁∩O₂ = ∅, O₁∩I₂ = ∅ i O₁∩O₂ = ∅.</p>
+<p><b>Pojmovi.</b> Izolacija znači da svaki task radi na svojim podacima i ništa ne dijeli.</p>
+<p><b>Zašto.</b> Ako uvjet ne vrijedi, rezultat ovisi o tome koji dio dođe prvi. Zajedničko čitanje je dopušteno.</p>
+<p><b>Primjer.</b> <code>zbroj += a[i]</code> u petlji krši O₁∩O₂, jer svi dijelovi pišu u <code>zbroj</code>.</p>
+<div class="callout"><p><b>Zapamti.</b> Nijedan dio ne smije pisati ono što drugi čita ili piše.</p></div>
+</section>
+<section id="ch5" class="chapter">
+<h2>P4 · Utrka podataka, lock, Interlocked</h2>
+<p class="lede">Zašto se uvećanja gube i kako ih sačuvati.</p>
+<div class="given"><p class="gh"><span class="bdg ex">S ISPITA</span> <b>P4 · 5 bodova</b> · prepisano s fotografija ispita</p><pre><code>int brojac = 0;
+var t1 = Task.Run(() =&gt; { for (int i = 0; i &lt; 1_000_000; i++) brojac++; });
+var t2 = Task.Run(() =&gt; { for (int i = 0; i &lt; 1_000_000; i++) brojac++; });
+Task.WaitAll(t1, t2);
+Console.WriteLine(brojac);</code></pre>
+<ol type="a">
+<li>Program ispisuje manje od 2.000.000. Napišite tri koraka u koje se izvodi <code>brojac++</code> i redoslijed koraka dvaju taskova u kojem se jedno povećanje izgubi. <i>(2 b.)</i></li>
+<li>Ispravite kod na dva načina: s <code>lock</code> i s <code>Interlocked</code>. <i>(2 b.)</i></li>
+<li>Može li ovaj program ispisati više od 2.000.000? Obrazložite. <i>(1 b.)</i></li></ol><div class="ans"><p class="ah">Primjer odgovora</p><p>a) <code>brojac++</code> nije jedan korak: procesor učita vrijednost u registar, poveća je i upiše natrag u memoriju. Neka je brojač 5. Task A učita 5, zatim task B učita 5, A upiše 6 i B upiše 6. Bila su dva povećanja, a brojač je narastao samo za jedan.</p>
+<p>b) S bravom (objekt <code>brava</code> stvorimo izvan taskova, oba ga taska koriste):</p>
+<pre><code>object brava = new object();
+var t1 = Task.Run(() =&gt;
+{
+    for (int i = 0; i &lt; 1_000_000; i++)
+        lock (brava) brojac++;
+});
+// t2 isto</code></pre>
+<p>S <code>Interlocked</code> umjesto <code>brojac++</code> pišemo <code>Interlocked.Increment(ref brojac);</code>, što je jedan nedjeljiv korak.</p>
+<p>c) Ne može. Svaki task upisuje vrijednost koju je pročitao, uvećanu za jedan. Kad se dva upisa preklope, jedno se povećanje izgubi, ali nikad ne nastane povećanje koje nijedan task nije napravio. Zato ispis može biti manji od 2.000.000, a veći ne.</p></div></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>P4: isti oblik, drugi pojmovi</b> · nije s ispita, zaključeno iz oblika zadataka</p><div class="tw"><table><tr><th>Oblik (kao na ispitu)</th><th>Pojam</th><th>Što treba znati</th></tr><tr><td>Napišite tri koraka …</td><td>Drugi izrazi koji nisu nedjeljivi</td><td><code>zbroj += y</code> je isto: učitaj, zbroji, zapiši. <code>Push</code> na stog: poveži čvor, postavi vrh. Dvije utrke, isti razlog.</td></tr><tr><td>Ispravite na dva načina</td><td>Treći i četvrti popravak</td><td>Lokalni brojač po tasku pa jedan <code>Add</code> na kraju (izolacija, najbrže). <code>CompareExchange</code> u <code>while</code> petlji.</td></tr><tr><td>Ispravite …</td><td>Što ne štiti</td><td>Nova brava u svakoj iteraciji ili po tasku. <code>lock (this)</code>, string, <code>typeof</code>. Mora biti jedna zajednička privatna brava.</td></tr><tr><td>Može li … ? Obrazložite</td><td>Ispis veći, manji ili točan</td><td>Manji može (izgubljena uvećanja). Veći ne može. Točan može, ali bez jamstva.</td></tr><tr><td>Zašto …?</td><td>Cijena sinkronizacije</td><td><code>Interlocked</code> po koraku je oko 40 puta sporiji od slijednog. Zbrajaj lokalno, spoji jednom.</td></tr><tr><td>Što je …?</td><td>Nedjeljiva operacija, kritični odsječak</td><td>Nedjeljiva: nitko je ne može prekinuti na pola. Kritični odsječak: kod u kojem smije biti samo jedan task.</td></tr></table></div></div>
+<h3 id="d1"><span class="bdg zb">IZ ZBIRKE</span> Kako nastaje utrka podataka</h3>
+<p><b>Pravilo.</b> Utrka podataka ima tri znaka. Dva taska pristupaju istoj lokaciji. Barem jedan piše. Ništa ih ne sinkronizira.</p>
+<p><b>Pojmovi.</b> Utrka uvjeta je šira greška. Tu ispravnost ovisi o redoslijedu koraka, čak i kad je svaki korak zaštićen.</p>
+<p><b>Zašto.</b> <code>brojac++</code> ima tri koraka: učitaj, dodaj 1, zapiši. Dva taska učitaju 5 i oba upišu 6. Jedno uvećanje je izgubljeno. Raspoređivač svaki put bira drugi redoslijed, zato se rezultat mijenja.</p>
+<p><b>Primjer.</b> 12 taskova × 1.000.000 uvećanja daje 2.636.084 umjesto 12.000.000.</p>
+<div class="callout"><p><b>Zapamti.</b> Rezultat je pogrešan i različit pri svakom izvođenju, a program ne prijavljuje grešku. Zaštitite operaciju koja mora ostati cjelovita, ne svaku varijablu.</p></div>
+<div class="viz" data-w="race"></div>
+<h3 id="d3"><span class="bdg zb">IZ ZBIRKE</span> Četiri popravka</h3>
+<p><b>Pravilo.</b> Popravci su izolacija, nepromjenjivost, <code>lock</code> i <code>Interlocked</code>. Prvo probajte izolaciju: svaki task ima svoju lokalnu varijablu. Za jednu varijablu i jednu operaciju uzmite <code>Interlocked</code>. Za više koraka ili više varijabli uzmite <code>lock</code> ili compare-and-swap.</p>
+<p><b>Pojmovi.</b> Nepromjenjivost znači da se podatak nakon stvaranja više ne mijenja, pa ga svi smiju čitati.</p>
+<p><b>Zašto.</b> Kod izolacije i nepromjenjivosti nitko ne piše u dijeljene podatke. Zato vrijede <a class="xref" href="#c3" title="Nezavisnost: izolacija i Bernsteinovi uvjeti">Bernsteinovi uvjeti</a> i nitko ne čeka. <code>Lock</code> i <code>Interlocked</code> sinkroniziraju taskove, a to košta vrijeme.</p>
+<div class="callout"><p><b>Zapamti.</b> Što manje dijelite, to manje čekate.</p></div>
+<h3 id="d4"><span class="bdg zb">IZ ZBIRKE</span> lock: pravila i zamke</h3>
+<p><b>Pravilo.</b> <code>lock (brava)</code> pušta u kritični odsječak jedan task odjednom. Brava je privatni objekt. Nikad ne pišite <code>lock (this)</code>, <code>lock (typeof(X))</code> ni <code>lock</code> na string. Odsječak neka bude kratak, bez čekanja i bez <code>await</code>.</p>
+<p class="sym"><b>Slova:</b> brava je objekt koji služi samo kao znak „zauzeto”. Kritični odsječak je kod koji smije raditi samo jedan task.</p>
+<p><b>Zašto.</b> Lock štiti samo od koda koji zaključava istu bravu. Tuđi kod može zaključati <code>this</code>, string ili tip i izazvati zastoj. Dok task drži lock, ostali čekaju.</p>
+<p><b>Primjer.</b> Brava po tasku ništa ne štiti: rezultat je 1.981.047 umjesto 12.000.000. Zajednička brava je točna, ali sporija.</p>
+<div class="callout"><p><b>Zapamti.</b> Jedna brava za sve taskove, i to privatni objekt.</p></div>
+<h3 id="d5"><span class="bdg zb">IZ ZBIRKE</span> Interlocked i cijena sinkronizacije</h3>
+<p><b>Pravilo.</b> <code>Interlocked</code> ima metode <code>Increment</code>, <code>Add</code>, <code>Exchange</code> i <code>CompareExchange</code>. Svaka čini jednu operaciju nad jednom varijablom nedjeljivom. Sinkronizirajte jednom po tasku, ne po koraku.</p>
+<p><b>Pojmovi.</b> Nedjeljiva (atomarna) operacija je operacija koju nitko ne može prekinuti na pola.</p>
+<p><b>Zašto.</b> Procesor to obavi jednom atomarnom instrukcijom. Ali sve jezgre se natječu za istu memorijsku lokaciju. Više jezgri tada samo dodaje čekanje.</p>
+<p><b>Primjer.</b> Interlocked po koraku je oko 40 puta sporiji od sekvencijalnog (203 prema 5 ms). Lokalni zbroj pa jedan <code>Add</code> je brz.</p>
+<div class="callout"><p><b>Zapamti.</b> Prvo zbrajajte lokalno, a globalno spojite jednom.</p></div>
+<h3 id="d6"><span class="bdg zb">IZ ZBIRKE</span> Provjeri pa promijeni i compare-and-swap</h3>
+<p><b>Pravilo.</b> <code>CompareExchange(ref x, novo, staro)</code> upisuje <code>novo</code> samo ako je <code>x</code> još jednak <code>staro</code>. <code>staro</code> je vrijednost koju ste pročitali. Metoda vraća ono što je našla u <code>x</code>. Ponavljajte u petlji dok ne uspije.</p>
+<p><b>Pojmovi.</b> Compare-and-swap (CAS) je upravo ta operacija: „ako je vrijednost još stara, upiši novu”.</p>
+<p><b>Zašto.</b> Ako je drugi task bio brži, <code>x</code> se razlikuje od <code>staro</code>. Ništa se ne upisuje i petlja čita ponovno. Provjera i upis su jedna atomarna operacija.</p>
+<p><b>Primjer.</b> <code>x</code> je 5. Pročitate 5, izračunate 6. Drugi task upiše 7. Vaš CAS ne uspije, jer <code>x</code> nije više 5. Čitate 7 i računate 8.</p>
+<div class="callout"><p><b>Zapamti.</b> Lock je jednostavniji i radi za više varijabli. CAS ne treba bravu, ali treba petlju.</p></div>
+<div class="viz" data-w="cas"></div>
+<h3 id="d7"><span class="bdg zb">IZ ZBIRKE</span> Kolekcije i izgubljeni čvor</h3>
+<p><b>Pravilo.</b> Obične kolekcije nisu sigurne za istodobno pisanje. Čitanje je sigurno. Koristite <code>lock</code>, lokalne kolekcije ili konkurentne kolekcije.</p>
+<p><b>Pojmovi.</b> Konkurentna kolekcija je kolekcija iz .NET-a koja sama štiti svoje operacije.</p>
+<p><b>Zašto.</b> <code>Push</code> na povezanom stogu ima dva koraka. Prvo poveži čvor, zatim postavi novi vrh. Dva taska čitaju isti vrh. Drugi upis prepiše prvi i čvor je izgubljen.</p>
+<p><b>Primjer.</b> <code>List&lt;T&gt;</code> bez zaštite: spremljeno 159.341 od 1.200.000 elemenata. <code>ConcurrentStack&lt;T&gt;</code> koristi CAS i ništa ne gubi.</p>
+<div class="callout"><p><b>Zapamti.</b> Obična kolekcija uz istodobno pisanje gubi elemente bez poruke o grešci.</p></div>
+</section>
+<section id="ch6" class="chapter">
+<h2>P5 · Modeli RAM i PRAM, async i prekid</h2>
+<p class="lede">Što modeli računaju, a što ne, i kako se task zaustavlja.</p>
+<div class="given"><p class="gh"><span class="bdg ex">S ISPITA</span> <b>P5 · 5 bodova</b> · prepisano s fotografija ispita</p><ol type="a">
+<li>Koliko u modelu RAM traje svaka operacija? Zašto ta pretpostavka zavarava kod paralelnih programa? <i>(2 b.)</i></li>
+<li>Treba utvrditi ima li u polju od n elemenata nula. Zašto CRCW-COMMON to riješi u jednom koraku, a EREW treba oko log₂ n koraka? <i>(2 b.)</i></li>
+<li>Kako zatražiti prekid taska nakon zadanog vremena, bez ručnog pozivanja <code>Cancel()</code>? <i>(1 b.)</i></li></ol><div class="ans"><p class="ah">Primjer odgovora</p><p>a) U modelu RAM svaka operacija traje jednu jedinicu vremena. Za paralelne programe to ne vrijedi: pristup zajedničkoj memoriji sporiji je od lokalnog, a čekanje na druge taskove (sinkronizacija) dodatno košta. Zato dva programa s istim brojem operacija mogu trajati vrlo različito.</p>
+<p>b) U modelu CRCW-COMMON svi procesori koji naiđu na nulu istodobno upišu 1 u istu ćeliju. To je dopušteno jer svi pišu istu vrijednost, pa je posao gotov u jednom koraku. EREW ne dopušta da dva procesora pišu u istu ćeliju, pa se rezultati spajaju u parovima, razinu po razinu kao u stablu, a to traje oko log₂ n koraka.</p>
+<p>c) Pozivom <code>CancelAfter(ms)</code> na izvoru tokena (<code>CancellationTokenSource</code>): prekid se zatraži sam kad prođe zadano vrijeme.</p></div></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>P5: isti oblik, drugi pojmovi</b> · nije s ispita, zaključeno iz oblika zadataka</p><div class="tw"><table><tr><th>Oblik (kao na ispitu)</th><th>Pojam</th><th>Što treba znati</th></tr><tr><td>Što je …?</td><td>PRAM i lock step</td><td><i>p</i> RAM procesora, zajednička memorija, zajednički takt. Nitko ne počinje korak <i>k</i>+1 dok svi ne završe korak <i>k</i>.</td></tr><tr><td>Navedite …</td><td>EREW, CREW, CRCW</td><td>EREW: ni čitanje ni pisanje u istu ćeliju. CREW: čitanje smije, pisanje ne. CRCW: oboje smije.</td></tr><tr><td>Navedite …</td><td>Tri pravila pisanja u CRCW</td><td>COMMON: samo ako svi pišu istu vrijednost. ARBITRARY: uspije jedan nasumični. PRIORITY: uspije onaj s najvišim prioritetom.</td></tr><tr><td>Zašto … ?</td><td>Koji model je jači</td><td>PRIORITY ≥ ARBITRARY ≥ COMMON ≥ CREW ≥ EREW. Algoritam za slabiji model radi na jačem. Obrnuto: jedan CRCW korak na EREW traje O(log p).</td></tr><tr><td>Zašto … ?</td><td>Što dodaje aPRAM</td><td>Cijenu pristupa globalnoj memoriji (d) i barijere (B). Algoritam mora biti točan za bilo koje kašnjenje.</td></tr><tr><td>Kako zatražiti …?</td><td>Drugi načini prekida</td><td><code>Cancel()</code> odmah. <code>token.IsCancellationRequested</code> ili <code>ThrowIfCancellationRequested()</code> provjerava sam task. <code>Task.Delay(ms, token)</code> reagira, <code>Thread.Sleep</code> ne.</td></tr><tr><td>Zašto … ?</td><td><code>await</code> nasuprot <code>Thread.Sleep</code></td><td><code>await</code> vraća dretvu u fond dok se čeka, <code>Sleep</code> je zadržava.</td></tr></table></div></div>
+<h3 id="pr"><span class="bdg dv">IZVEDENO</span> RAM, PRAM i varijante (EREW, CREW, CRCW)</h3>
+<p><b>Pravilo.</b> RAM: jedan procesor, svaka operacija traje jednu jedinicu vremena. PRAM: <i>p</i> RAM procesora, zajednička memorija i zajednički takt (lock step). Varijante: <b>EREW</b> (ni čitanje ni pisanje u istu ćeliju istodobno), <b>CREW</b> (čitanje smije, pisanje ne), <b>CRCW</b> (oboje smije).</p>
+<p><b>Pojmovi.</b> Pravila pisanja u CRCW: COMMON (smije samo ako svi pišu istu vrijednost), ARBITRARY (uspije jedan nasumični), PRIORITY (uspije onaj s najvišim prioritetom). aPRAM je model koji plaća pristup globalnoj memoriji (d) i barijeru (B).</p>
+<p><b>Zašto.</b> RAM i PRAM računaju samo korake. Stvarna memorija i čekanje stoje vrijeme, pa isti broj operacija može trajati vrlo različito. PRAM pokazuje koliko paralelizma problem ima, ne stvarno vrijeme.</p>
+<p><b>Primjer.</b> „Ima li nula u nizu”: CRCW-COMMON 1 korak, EREW stablo od log₂ <i>n</i> koraka. Za <i>n</i> = 8 to je 3 koraka.</p>
+<div class="callout"><p><b>Zapamti.</b> Slabiji model radi na jačem bez promjene. Obrnuto košta O(log <i>p</i>) po koraku.</p></div>
+<h3 id="e7"><span class="bdg zb">IZ ZBIRKE</span> async/await</h3>
+<p><b>Pravilo.</b> Za čekanje koristite <code>async</code>/<code>await</code>. Za računanje koristite <code>Task.Run</code> ili <code>Parallel.For</code>. Nikad ne stavljajte <code>await</code> unutar <code>lock</code>.</p>
+<p><b>Zašto.</b> <code>await</code> vraća dretvu u fond dok task čeka. Ne dodaje nijednu jezgru. <code>Thread.Sleep</code>, <code>Wait</code> i <code>Result</code> zadržavaju dretvu. Nakon <code>await</code> se dretva može promijeniti, pa <code>lock</code> više ne vrijedi.</p>
+<div class="callout"><p><b>Zapamti.</b> 100 čekanja od 1 s s <code>await</code>: 1004 ms. 100 × <code>Sleep</code>: 7006 ms.</p></div>
+<div class="viz" data-w="async"></div>
+<h3 id="e8"><span class="bdg zb">IZ ZBIRKE</span> Prekid taska (CancellationToken)</h3>
+<p><b>Pravilo.</b> <code>Cancel()</code> i <code>CancelAfter(ms)</code> samo postave zahtjev. Task sam provjerava token. Čeka pozivom koji token prihvaća, na primjer <code>Task.Delay(ms, token)</code> ili <code>WaitOne(ms)</code>.</p>
+<p><b>Zašto.</b> Samo task zna kada ga je sigurno zaustaviti. Zato se izvana ne može prekinuti. <code>Sleep</code> token ignorira i zaustavljanje kasni (592 ms).</p>
+<div class="callout"><p><b>Zapamti.</b> <code>Wait()</code> na prekinutom tasku baca <code>AggregateException</code>.</p></div>
+</section>
+<section id="ch7" class="chapter">
+<h2>P6 · Suma prefiksa</h2>
+<p class="lede">Scan, prescan, dvije faze Blellochova algoritma i čemu služe.</p>
+<div class="given"><p class="gh"><span class="bdg ex">S ISPITA</span> <b>P6 · 5 bodova</b> · prepisano s fotografija ispita</p><ol type="a">
+<li>Za niz 2 4 1 3 i operaciju max napišite scan i prescan (neutralni element zapišite kao −∞). <i>(2 b.)</i></li>
+<li>Blellochov algoritam ima dvije faze. Kako se zovu? Što je u zadnjem elementu niza nakon prve faze? <i>(2 b.)</i></li>
+<li>Navedite jednu primjenu sume prefiksa. <i>(1 b.)</i></li></ol><div class="ans"><p class="ah">Primjer odgovora</p><p>a) Scan: 2 4 4 4. Prescan: −∞ 2 4 4 (na svakom mjestu najveći element lijevo od tog mjesta, bez samog elementa).</p>
+<p>b) Prva faza je reduciranje (engl. up-sweep), druga spuštanje (engl. down-sweep). Nakon reduciranja u zadnjem elementu je rezultat operacije nad cijelim nizom: za zbrajanje zbroj svih elemenata, za max najveći element.</p>
+<p>c) Na primjer radix sort ili izdvajanje elemenata koji zadovoljavaju neki uvjet.</p></div></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>P6: isti oblik, drugi pojmovi</b> · nije s ispita, zaključeno iz oblika zadataka</p><div class="tw"><table><tr><th>Oblik (kao na ispitu)</th><th>Pojam</th><th>Što treba znati</th></tr><tr><td>Napišite scan i prescan</td><td>Druga operacija, isti postupak</td><td>Neutralni element: 0 za +, 1 za ·, −∞ za max, +∞ za min, <code>true</code> za AND, <code>false</code> za OR i XOR. Prescan počinje njime.</td></tr><tr><td>Napišite scan i prescan</td><td>Odnos scana i prescana</td><td>Scan je prescan pomaknut ulijevo, s ukupnim rezultatom na kraju. Oba imaju <i>n</i> elemenata.</td></tr><tr><td>Navedite … / Što je u zadnjem …</td><td>Što se događa u fazama</td><td>Up-sweep: zbroj para ide u desno dijete. Down-sweep: korijen dobiva neutralni element, lijevo dijete kopira roditelja, desno dobiva roditelj ⊕ staru lijevu vrijednost.</td></tr><tr><td>Koliko …?</td><td>Broj koraka i operacija</td><td>Reduciranje: <i>n</i> − 1 operacija. Scan: 2 log₂ <i>n</i> koraka i 2(<i>n</i> − 1) operacija. Za <i>n</i> = 8: 6 razina, 14 zbrajanja.</td></tr><tr><td>Zašto …?</td><td>Što operacija mora imati</td><td>Asocijativnost mora, komutativnost ne treba.</td></tr><tr><td>Navedite jednu primjenu</td><td>Primjene</td><td>Vidi karticu „Primjene sume prefiksa”.</td></tr><tr><td>Zašto … ?</td><td>Zašto blokovi</td><td>Task po paru gubi na režiji. Prescan radi nad <i>p</i> zbrojeva blokova, ostalo je slijedno.</td></tr></table></div></div>
+<h3 id="f1"><span class="bdg zb">IZ ZBIRKE</span> Scan, prescan, redukcija</h3>
+<p><b>Pravilo.</b> Scan daje a₀, a₀⊕a₁, a₀⊕a₁⊕a₂, i tako dalje. Prescan daje I, a₀, a₀⊕a₁, i tako dalje, dakle svaki unos je zbroj svega prije njega, bez njega. Redukcija je jedan ukupni zbroj.</p>
+<p class="sym"><b>Slova:</b> a₀, a₁, ... su elementi ulaznog niza. ⊕ je operacija scana, na primjer zbrajanje. I je neutralni element: operacija ⊕ s njim ne mijenja ništa (0 za +, 1 za ·).</p>
+<p><b>Pojmovi.</b> Asocijativnost znači da zagrade ne mijenjaju rezultat: (a⊕b)⊕c = a⊕(b⊕c).</p>
+<p><b>Zašto.</b> Stablo zapisuje zbroj svega lijevo od mjesta i, bez aᵢ. Zato daje prescan. Scan je prescan pomaknut ulijevo, s ukupnim zbrojem na kraju.</p>
+<p><b>Na mjestu.</b> Sve tri metode rade na mjestu. To znači da pišu u niz koji su dobile. Ulazni niz zato više ne sadrži izvorne vrijednosti. Nakon redukcije samo je a[0] ukupni zbroj, a ostala mjesta su međurezultati stabla.</p>
+<p><b>Kopija.</b> Ako vam niz treba poslije poziva, kopirajte ga prije poziva (<code>Clone()</code>). Inače na istom nizu ne možete napraviti drugi izračun. (Primjer: tri operatora nad istim nizom bez kopije daju krivi rezultat.)</p>
+<p><b>Primjer.</b> Ulaz 3 1 7 0 4 1 6 3. Scan: 3 4 11 11 15 16 22 25. Prescan: 0 3 4 11 11 15 16 22. Redukcija: 25.</p>
+<div class="callout"><p><b>Zapamti.</b> Prescan ima n elemenata kao i ulaz, a prvi je neutralni element I. Sve tri metode mijenjaju ulazni niz.</p><p><b>Pozor:</b> <code>Reduce</code>, <code>Prescan</code> i <code>DownSweep</code> ne vraćaju novi niz. Ulaz je ujedno i izlaz. Tko to zaboravi i poslije ispiše ulaz, dobije međurezultate stabla umjesto svojih brojeva, i to bez ikakve poruke o grešci.</p></div>
+<h3 id="f3"><span class="bdg zb">IZ ZBIRKE</span> Blellochov up-sweep i down-sweep</h3>
+<p><b>Pravilo.</b> Up-sweep: zbroj para ide u desno dijete. Down-sweep: korijen dobiva I, lijevo dijete kopira roditelja, desno dijete dobiva roditelj ⊕ stara lijeva vrijednost. Razine rade jedna za drugom, jer je kraj <code>Parallel.For</code> barijera.</p>
+<p><b>Pojmovi.</b> Up-sweep je prva faza u kojoj se zbrojevi penju prema korijenu. Down-sweep je druga faza u kojoj se rezultati spuštaju prema listovima.</p>
+<p><b>Zašto.</b> Up-sweep čuva zbrojeve lijevih podstabala. Down-sweep svakom čvoru daje sve što mu je slijeva: A za lijevo dijete, A ⊕ B za desno. Razina r + 1 čita ono što razina r tek zapisuje. Zato između razina treba barijera.</p>
+<p><b>Na mjestu.</b> Up-sweep piše zbroj u desno dijete, a down-sweep prepisuje čvorove. Zato polje na kraju sadrži prescan, a ne izvorne brojeve. Kopirajte ga prije poziva ako ga još trebate.</p>
+<p><b>Primjer.</b> Za n = 8 to je 6 razina i 14 zbrajanja.</p>
+<div class="callout"><p><b>Zapamti.</b> 2 log₂ n koraka i 2(n − 1) operacija: radno učinkovito. Paralelizirajte samo unutar razine, nikad preko razina.</p></div>
+<div class="viz" data-w="scan"></div>
+<h3 id="f5"><span class="bdg zb">IZ ZBIRKE</span> Blokovi: manje procesora</h3>
+<p><b>Pravilo.</b> Podijelite polje na p blokova. Zbrojite svaki blok. Napravite prescan tih p zbrojeva. Zatim napravite prescan svakog bloka od njegova pomaka.</p>
+<p class="sym"><b>Slova:</b> n je broj elemenata. p je broj blokova (procesora). ⌈x⌉ je x zaokružen prema gore. lg p je logaritam od p s bazom 2. Vrijeme: 2(⌈n/p⌉ + ⌈lg p⌉).</p>
+<p><b>Zašto.</b> Režija jednog taska veća je od jednog zbrajanja. Zato task po paru gubi. Stablo radi samo nad p zbrojeva, a ostalo je slijedno unutar bloka.</p>
+<p><b>Primjer.</b> Za n = 2¹⁸: sekvencijalno 0,51 ms, task po paru 918,05 ms. Veličine blokova razlikuju se najviše za 1.</p>
+<div class="callout"><p><b>Zapamti.</b> Za veliko n blokovi pobjedjuju, jer je režija po tasku premala da bi se isplatila.</p></div>
+<h3 id="f4"><span class="bdg zb">IZ ZBIRKE</span> Zamke u operaciji</h3>
+<p><b>Pravilo.</b> ⊕ mora biti asocijativan, jer stablo mijenja zagrade. Ne mora biti komutativan, jer stablo ne zamjenjuje operande: uvijek računajte lijevo ⊕ desno. Polje nadopunite elementom I.</p>
+<p><b>Pojmovi.</b> Komutativnost znači da redoslijed ne mijenja rezultat: a⊕b = b⊕a.</p>
+<p><b>Zašto.</b> Zbrajanje floatova nije točno asocijativno. Zamijenjeni operandi kvare nekomutativne operacije, na primjer stringove. Nula kao nadopuna ubacuje dodatnu vrijednost u max.</p>
+<p><b>Primjer.</b> Stringovi sa zamijenjenim operandima daju „cab” umjesto „abc”. Floatove ne uspoređujte s <code>==</code>.</p>
+<div class="callout"><p><b>Zapamti.</b> Asocijativnost tražite uvijek. Komutativnost ne treba.</p></div>
+<h3 id="fa"><span class="bdg dv">IZVEDENO</span> Primjene sume prefiksa</h3>
+<p><b>Pravilo.</b> Suma prefiksa je gradivni element. Različite primjene mijenjaju samo operaciju ⊕.</p>
+<div class="tw"><table><tr><th>Primjena</th><th>Operacija</th></tr>
+<tr><td>izbacivanje označenih elemenata (kompakcija niza)</td><td>+</td></tr>
+<tr><td>radix sort (razdvajanje)</td><td>+</td></tr>
+<tr><td>linija pogleda</td><td>max</td></tr>
+<tr><td>usporedba stringova</td><td>„prvi različit”</td></tr>
+<tr><td>rekurzije oblika xᵢ = aᵢ · xᵢ₋₁ + bᵢ</td><td>na parovima (a, b)</td></tr>
+</table></div>
+<div class="callout"><p><b>Zapamti.</b> Ispit je kao primjenu naveo radix sort i izdvajanje elemenata koji zadovoljavaju uvjet.</p></div>
+</section>
+<section id="ch8" class="chapter">
+<h2>P7 · Odabir alata i zastoj</h2>
+<p class="lede">Koji alat za koju situaciju i kako nastaje zastoj.</p>
+<div class="given"><p class="gh"><span class="bdg ex">S ISPITA</span> <b>P7 · 5 bodova</b> · prepisano s fotografija ispita</p><ol type="a">
+<li>Za svaku situaciju odaberite alat i jednom rečenicom obrazložite: (1) zajednički brojač događaja, (2) najviše 3 taska istodobno smiju koristiti pisač, (3) producent stavlja poslove, a potrošači ih uzimaju, (4) task mora držati dvije brave odjednom. <i>(4 b.)</i></li>
+<li>Što je zastoj? <i>(1 b.)</i></li></ol><div class="ans"><p class="ah">Primjer odgovora</p><p>a) (1) <code>Interlocked.Increment</code>: to je jedna operacija nad jednom varijablom, pa brava nije potrebna. (2) Semafor s tri dozvole: pušta najviše tri taska istodobno, a brava bi pustila samo jednog. (3) <code>BlockingCollection</code>: potrošač čeka dok nema posla, a producent dok je kolekcija puna. (4) Brave uvijek uzimamo istim redoslijedom (npr. prvo onu s manjim brojem): tako ne može nastati kružno čekanje, pa ni zastoj.</p>
+<p>b) Zastoj je stanje u kojem svaki task drži neko sredstvo i čeka sredstvo koje drži drugi task, pa nitko ne može nastaviti.</p></div></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>P7: isti oblik, drugi pojmovi</b> · nije s ispita, zaključeno iz oblika zadataka</p><div class="tw"><table><tr><th>Oblik (kao na ispitu)</th><th>Pojam</th><th>Što treba znati</th></tr><tr><td>Odaberite alat …</td><td>Situacije iz tablice „Kada što koristiti”</td><td>Zadnje poglavlje ima cijelu tablicu. Pitanje je uvijek isto: što štiti i koliko ih smije unutra. Jedna varijabla: <code>Interlocked</code>. Više koraka: <code>lock</code>. Najviše K: <code>SemaphoreSlim(K)</code>. Proizvođač i potrošač: <code>BlockingCollection</code>. Provjeri pa promijeni: <code>CompareExchange</code> u petlji.</td></tr><tr><td>Odaberite alat …</td><td>Čekanje bez blokiranja dretve</td><td><code>SemaphoreSlim.WaitAsync()</code> u <code>async</code> metodi.</td></tr><tr><td>Navedite četiri …</td><td>Uvjeti zastoja</td><td>Međusobno isključivanje, držanje i čekanje, bez preuzimanja, kružno čekanje. Uklonite jedan i zastoja nema.</td></tr><tr><td>Kako ukloniti …?</td><td>Popravci zastoja</td><td>Isti redoslijed brava. Najviše četiri filozofa (<code>SemaphoreSlim(4)</code>). Vraćanje i ponovni pokušaj nije popravak.</td></tr><tr><td>Zašto …?</td><td><code>while</code> nasuprot <code>if</code> kod <code>Wait</code></td><td><code>Wait</code> otpusti <code>lock</code>. Dok se task budi, drugi je mogao uzeti element. Uvjet treba provjeriti opet.</td></tr><tr><td>Zašto …?</td><td><code>foreach</code> nasuprot provjeri pa <code>Take</code></td><td>Provjera i <code>Take</code> su dva koraka. <code>GetConsumingEnumerable</code> čeka i uzima u jednom.</td></tr><tr><td>Što je …?</td><td>Živo blokiranje i izgladnjivanje</td><td>Živo blokiranje: taskovi rade ali ne napreduju. Izgladnjivanje: jedan nikad ne dobije sredstvo.</td></tr></table></div></div>
+<h3 id="g1"><span class="bdg zb">IZ ZBIRKE</span> Zastoj i četiri uvjeta</h3>
+<p><b>Pravilo.</b> Zastoj je stanje u kojem taskovi čekaju jedan drugoga zauvijek. Nastaje samo ako vrijede sva četiri uvjeta: međusobno isključivanje, držanje i čekanje, bez preuzimanja, kružno čekanje. Uklonite jedan uvjet i zastoja nema.</p>
+<p class="sym"><b>Slova:</b> međusobno isključivanje znači da resurs drži samo jedan task. Držanje i čekanje znači da task drži jedno i čeka drugo. Bez preuzimanja znači da se resurs ne može oduzeti. Kružno čekanje znači da svaki task čeka resurs koji drži sljedeći.</p>
+<p><b>Zašto.</b> Task 1 drži A i čeka B. Task 2 drži B i čeka A. Najjeftinije je ukloniti kružno čekanje: svi uzimaju brave istim redoslijedom. Zastoj se ne događa pri svakom izvođenju, samo kad se taskovi isprepletu.</p>
+<p><b>Primjer.</b> Dva taska, dvije brave. Prvi uzme A pa B, drugi uzme B pa A. Oba stanu.</p>
+<div class="callout"><p><b>Zapamti.</b> Isti redoslijed uzimanja brava uklanja kružno čekanje.</p></div>
+<div class="viz" data-w="deadlock"></div>
+<h3 id="g2"><span class="bdg zb">IZ ZBIRKE</span> Filozofi za stolom i popravci</h3>
+<p><b>Pravilo.</b> Svaki od pet filozofa uzima lijevu pa desnu vilicu. Popravak 1: uzmi prvo vilicu s nižim brojem. Popravak 2: za stolom smiju biti najviše četiri filozofa (<code>SemaphoreSlim(4)</code>).</p>
+<p><b>Pojmovi.</b> Živo blokiranje znači da taskovi rade, ali ne napreduju. Izgladnjivanje znači da jedan task nikad ne dobije resurs, a ostali napreduju.</p>
+<p><b>Zašto.</b> Oba popravka uklanjaju kružno čekanje: uvijek barem jedan filozof može uzeti obje vilice. Ako vilicu vratite i pokušate ponovno, zastoja nema. Ali nastaje živo blokiranje.</p>
+<p><b>Primjer.</b> Pet filozofa i pet vilica. Svi uzmu lijevu i svi čekaju desnu: zastoj. S pravilom „prvo niža vilica” filozof 4 uzima vilicu 0 pa 4, pa krug puca.</p>
+<div class="callout"><p><b>Zapamti.</b> Vraćanje i ponovni pokušaj nije popravak. Redoslijed ili konobar jest.</p></div>
+<div class="viz" data-w="dining"></div>
+<h3 id="g4"><span class="bdg zb">IZ ZBIRKE</span> Semafor</h3>
+<p><b>Pravilo.</b> <code>SemaphoreSlim(K)</code> pušta unutra najviše K taskova. <code>Wait</code> uzima dozvolu, a <code>Release</code> je vraća. <code>Release</code> ide u <code>finally</code>.</p>
+<p><b>Pojmovi.</b> Semafor je brojač dozvola. Dozvola je jedno slobodno mjesto.</p>
+<p><b>Zašto.</b> Dozvole su brojač, kao parkiralište s K mjesta. Ako iznimka preskoči <code>Release</code>, dozvola se izgubi i mjesta ostanu zauvijek zauzeta. Zato i pokvaren automobil mora vratiti svoje mjesto.</p>
+<p><b>Primjer.</b> K = 3, dvanaest automobila. Unutra su najviše 3, ostali čekaju. Na kraju su opet 3 slobodna mjesta.</p>
+<div class="callout"><p><b>Zapamti.</b> „Najviše K” je semafor. Zaštita podataka je <code>lock</code>.</p></div>
+<div class="viz" data-w="sema"></div>
+<h3 id="g5"><span class="bdg zb">IZ ZBIRKE</span> Čekanje na uvjet: Wait i PulseAll</h3>
+<p><b>Pravilo.</b> Potrošač prvo uzme <code>lock</code>. Zatim u petlji <code>while</code> provjeri je li red prazan i zove <code>Monitor.Wait</code>. Proizvođač stavi element u red i zove <code>PulseAll</code>. Koristite <code>while</code>, ne <code>if</code>.</p>
+<p><b>Pojmovi.</b> Proizvođač je task koji stavlja elemente u red. Potrošač je task koji ih vadi.</p>
+<p><b>Zašto.</b> <code>Wait</code> otpušta <code>lock</code>, a nakon buđenja ga ponovno uzima. Dotad je drugi potrošač mogao uzeti element. Zato uvjet treba provjeriti opet. Pulse se ne pamti: ako stigne prije <code>Wait</code>, propao je.</p>
+<p><b>Primjer.</b> Red ima 1 element, a čekaju 3 potrošača. Proizvođač doda 1 element, a <code>Pulse</code> probudi jednog. Ako probudi onog koji nije na redu, element ostane, a drugi spavaju.</p>
+<div class="callout"><p><b>Zapamti.</b> Uvjet provjerite u petlji <code>while</code>, prije svakog <code>Wait</code>.</p></div>
+<h3 id="g6"><span class="bdg zb">IZ ZBIRKE</span> BlockingCollection</h3>
+<p><b>Pravilo.</b> Proizvođač zove <code>Add</code>, a na kraju <code>CompleteAdding</code>. Potrošač koristi <code>foreach</code> nad <code>GetConsumingEnumerable()</code>.</p>
+<p><b>Zašto.</b> <code>while (!IsCompleted) Take()</code> je „provjeri, pa uzmi”. Drugi potrošač može uzeti zadnji element između provjere i <code>Take</code>. <code>foreach</code> čekanje i uzimanje radi u jednoj operaciji. Kapacitet sprječava da brz proizvođač napuni memoriju.</p>
+<p><b>Primjer.</b> Dva potrošača i jedan element. Oba provjere da element postoji, pa jedan uzme, a drugi pukne. <code>foreach</code> to ne dopušta.</p>
+<div class="callout"><p><b>Zapamti.</b> Potrošač uvijek <code>GetConsumingEnumerable</code>, nikad provjera pa <code>Take</code>.</p></div>
+<div class="viz" data-w="blockcol"></div>
+</section>
+<section id="ch9" class="chapter">
+<h2>Zadaci s vježbi (iz zbirke)</h2>
+<p class="lede"><span class="bdg zb">IZ ZBIRKE</span> Ovi zadaci nisu s ispita. Preuzeti su <b>doslovno</b> iz prethodne zbirke. Odabrani su jer vježbaju oblike s ispita: sažimanje i prescan (P6), zastoj, semafor i red s uvjetom (P7), te pronalaženje grešaka u gotovom kodu (P1 i P4). Ostali zadaci iz zbirke ovdje nisu.</p>
+<p><b>Legenda.</b> U diffu je crveno uklonjeno, zeleno dodano. Sivo s predznakom je <b>isti</b> redak koji je samo promijenio mjesto; nije ni dodan ni uklonjen.</p>
+<h3 id="x2">Zadatak 2: najmanji zajednički višekratnik niza</h3>
+<p><b>Zadatak.</b> Pomoću biblioteke SumPrefix (<code>Reduce</code>, <code>DownSweep</code>, <code>Prescan</code>) nađite NZV niza od 2<sup>m</sup> brojeva. Ocijenite složenost uz pretpostavku da je NZV dva broja O(1). Uputa: NZV(a, b) = |a · b| / NZD(a, b).</p>
+<p><b>Što zadatak traži.</b> Treba cijeli niz sažeti u jedan broj, najmanji zajednički višekratnik svih elemenata. Zadatak traži i ocjenu složenosti, uz pretpostavku da je NZV dva broja O(1).</p>
+<p><b>Koncepti.</b> <a class="xref" href="#f1" title="Scan, prescan, redukcija">Scan, prescan, redukcija</a>, <a class="xref" href="#f4" title="Zamke u operaciji">Zamke u operaciji</a>, <a class="xref" href="#f3" title="Blellochov up-sweep i down-sweep">Blellochov up-sweep i down-sweep</a>.</p>
+<p><b>Plan.</b></p>
+<ol>
+<li>NZV cijelog niza je redukcija operacijom NZV. Zato treba samo <code>Reduce</code>, a ne cijeli prefiksni zbroj. (Primjer: {2, 4, 6} daje NZV(2, NZV(4, 6)) = 12.)</li>
+<li>NZV je asocijativan: NZV(NZV(a, b), c) = NZV(a, NZV(b, c)). Stablo grupira elemente drukčije od petlje, a to smije samo zbog asocijativnosti. (Primjer: NZV(NZV(2, 4), 6) i NZV(2, NZV(4, 6)) daju 12.)</li>
+<li>Operaciju napišite kao <code>a / Nzd(a, b) * b</code>. Dijeljenje prije množenja sprječava nepotrebno prelijevanje. (Primjer: a = 1200, b = 1800. a · b preteče, a 1200/600·1800 = 3600 stane.)</li>
+<li>Svaka razina stabla je jedan skup taskova. Između razina stoji barijera, jer sljedeća razina treba rezultate prethodne. (Primjer: 8 elemenata ima 3 razine: 4 para, 2 para, 1 par.)</li>
+<li>Složenost: n/2 procesora i log₂ n razina daju vrijeme O(log n). Ukupan rad je n − 1 poziva operacije. (Primjer: 8 elemenata traži 7 poziva NZV.)</li>
+</ol>
+<p><b>Slova.</b> <code>a</code> i <code>b</code> su dva broja koje spajamo. NZD je najveći zajednički djelitelj. NZV je najmanji zajednički višekratnik. <code>zm</code> je rezultat za cijeli niz.</p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab on" data-p="d" role="tab" aria-selected="true">Diff</button><button type="button" class="tab" data-p="z" role="tab" aria-selected="false">Zadano (zbirka)</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane on" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,27 +1,33 @@</span>
+<span class="del">-private static int Nzd(int x, int y)</span>
+<span class="add">+static int Nzd(int a, int b)</span>
+<span> {</span>
+<span class="del">-    int ret = 1;</span>
+<span class="del">-</span>
+<span class="del">-    for (int k = 1; k &lt;= (int)Math.Min(x, y); k++)</span>
+<span class="mov">-    {</span>
+<span class="del">-        if (x % k == 0 &amp;&amp; y % k == 0)</span>
+<span class="del">-            ret = k;</span>
+<span class="mov">-    }</span>
+<span class="del">-</span>
+<span class="del">-    return ret;</span>
+<span class="add">+    while (b != 0) (a, b) = (b, a % b);           // Euklid: brže od petlje do min(a, b)</span>
+<span class="add">+    return a;</span>
+<span> }</span>
+<span> </span>
+<span class="del">-static void Main(string[] args)</span>
+<span class="add">+static int Nzv(int a, int b) =&gt; a / Nzd(a, b) * b;   // prvo dijeli, da ne preteče</span>
+<span class="add">+</span>
+<span class="add">+static T Reduce&lt;T&gt;(T[] ulaz, Func&lt;T, T, T&gt; op)       // niz ima 2^m elemenata</span>
+<span> {</span>
+<span class="del">-    int[] P = new int[] { 2, 4, 6, 12, 30, 40, 60, 120 };</span>
+<span class="add">+    var a = (T[])ulaz.Clone();                    // naš Reduce ne kvari ulaz</span>
+<span class="add">+    for (int d = 1; d &lt; a.Length; d *= 2)         // log2(n) razina</span>
+<span class="mov">+    {</span>
+<span class="add">+        var taskovi = new Task[a.Length / (2 * d)];</span>
+<span class="add">+        for (int k = 0; k &lt; taskovi.Length; k++)</span>
+<span class="mov">+        {</span>
+<span class="add">+            int i = k * 2 * d;                    // kopija za closure</span>
+<span class="add">+            taskovi[k] = Task.Run(() =&gt; a[i] = op(a[i], a[i + d]));</span>
+<span class="add">+        }</span>
+<span class="add">+        Task.WaitAll(taskovi);                    // barijera između razina</span>
+<span class="mov">+    }</span>
+<span class="add">+    return a[0];</span>
+<span class="add">+}</span>
+<span> </span>
+<span class="del">-    SumPrefixIdeal&lt;int&gt; spi = new SumPrefixIdeal&lt;int&gt;(P);</span>
+<span class="add">+static void Main()</span>
+<span class="add">+{</span>
+<span class="add">+    int[] P = { 2, 4, 6, 12, 30, 40, 60, 120 };</span>
+<span> </span>
+<span class="del">-    int zm = spi.Reduce((x, y) =&gt;</span>
+<span class="mov">-        {</span>
+<span class="del">-            return x * y / Nzd(x, y);</span>
+<span class="del">-        });</span>
+<span class="add">+    int zm = new SumPrefixIdeal&lt;int&gt;(P).Reduce(Nzv);   // samo redukcija, bez prescana</span>
+<span class="add">+    int zm2 = Reduce(P, Nzv);                          // ista stvar našom metodom</span>
+<span> </span>
+<span class="del">-    Console.WriteLine("zm = {0}", zm);</span>
+<span class="del">-    Console.ReadLine();</span>
+<span class="add">+    Console.WriteLine("zm = " + zm + "  zm2 = " + zm2);   // 120</span>
+<span> }</span></code></pre></div></div><div class="pane" data-p="z"><pre><code>private static int Nzd(int x, int y)
+{
+    int ret = 1;
+
+    for (int k = 1; k &lt;= (int)Math.Min(x, y); k++)
+    {
+        if (x % k == 0 &amp;&amp; y % k == 0)
+            ret = k;
+    }
+
+    return ret;
+}
+
+static void Main(string[] args)
+{
+    int[] P = new int[] { 2, 4, 6, 12, 30, 40, 60, 120 };
+
+    SumPrefixIdeal&lt;int&gt; spi = new SumPrefixIdeal&lt;int&gt;(P);
+
+    int zm = spi.Reduce((x, y) =&gt;
+        {
+            return x * y / Nzd(x, y);
+        });
+
+    Console.WriteLine("zm = {0}", zm);
+    Console.ReadLine();
+}</code></pre></div><div class="pane" data-p="n"><pre><code>static int Nzd(int a, int b)
+{
+    while (b != 0) (a, b) = (b, a % b);           // Euklid: brže od petlje do min(a, b)
+    return a;
+}
+
+static int Nzv(int a, int b) =&gt; a / Nzd(a, b) * b;   // prvo dijeli, da ne preteče
+
+static T Reduce&lt;T&gt;(T[] ulaz, Func&lt;T, T, T&gt; op)       // niz ima 2^m elemenata
+{
+    var a = (T[])ulaz.Clone();                    // naš Reduce ne kvari ulaz
+    for (int d = 1; d &lt; a.Length; d *= 2)         // log2(n) razina
+    {
+        var taskovi = new Task[a.Length / (2 * d)];
+        for (int k = 0; k &lt; taskovi.Length; k++)
+        {
+            int i = k * 2 * d;                    // kopija za closure
+            taskovi[k] = Task.Run(() =&gt; a[i] = op(a[i], a[i + d]));
+        }
+        Task.WaitAll(taskovi);                    // barijera između razina
+    }
+    return a[0];
+}
+
+static void Main()
+{
+    int[] P = { 2, 4, 6, 12, 30, 40, 60, 120 };
+
+    int zm = new SumPrefixIdeal&lt;int&gt;(P).Reduce(Nzv);   // samo redukcija, bez prescana
+    int zm2 = Reduce(P, Nzv);                          // ista stvar našom metodom
+
+    Console.WriteLine("zm = " + zm + "  zm2 = " + zm2);   // 120
+}</code></pre></div></div>
+<div class="callout"><p><b>Pozor:</b></p>
+<ul>
+<li>Zbirka ovdje griješi: računa <code>x * y / Nzd(x, y)</code>. Umnožak <code>x * y</code> može preteći <code>int</code> iako je NZV malen. Tada dobijete krivi rezultat bez greške.</li>
+<li>Zbirka ovdje griješi i u <code>Nzd</code>, koji prolazi sve brojeve do min(x, y), pa nije O(1). Zadatak to dopušta, ali na ispitu napišite to kao pretpostavku.</li>
+<li>Naš <code>Reduce</code> prvo kopira ulaz (<code>var a = (T[])ulaz.Clone();</code>), pa <code>P</code> ostaje nepromijenjen. Bibliotečni <code>SumPrefixIdeal</code> ne kopira: on mijenja niz koji dobije. Provjerite koji <code>Reduce</code> zovete.</li>
+</ul></div>
+<h3 id="x3">Zadatak 3: izdvajanje parnih elemenata niza</h3>
+<p><b>Zadatak.</b> Pomoću <code>Reduce</code>, <code>DownSweep</code> i <code>Prescan</code> napišite <code>SelektirajParne</code>. Ona vraća novi niz samo s parnim elementima, istim redoslijedom i točne veličine. Primjer: 1 2 3 4 6 8 7 10 daje 2 4 6 8 10.</p>
+<p><b>Što zadatak traži.</b> Treba izbaciti neparne elemente, a parne staviti u novi niz bez rupa. Redoslijed mora ostati isti, a veličina novog niza mora biti točna.</p>
+<p><b>Koncepti.</b> <a class="xref" href="#f1" title="Scan, prescan, redukcija">Scan, prescan, redukcija</a>, <a class="xref" href="#f3" title="Blellochov up-sweep i down-sweep">Blellochov up-sweep i down-sweep</a>, <a class="xref" href="#f5" title="Blokovi: manje procesora">Blokovi: manje procesora</a>.</p>
+<p><b>Plan.</b></p>
+<ol>
+<li>Izračunajte indikatore <code>R[i]</code>: 1 ako je element paran, inače 0. Svaka iteracija piše samo svoje polje, pa nema utrke. (Primjer: 1 2 3 4 6 daje 0 1 0 1 1.)</li>
+<li>Napravite kopiju <code>Q</code> niza <code>R</code>. Prescan prepisuje svoj ulaz, a <code>R</code> još treba. (Primjer: bez kopije <code>R</code> više nije 0 i 1.)</li>
+<li>Prescan sa zbrajanjem na <code>Q</code> daje u <code>Q[i]</code> broj parnih elemenata prije i. To je mjesto u rezultatu za <code>P[i]</code>. (Primjer: R = 0 1 0 1 1 daje Q = 0 0 1 1 2.)</li>
+<li>Prescan vraća i ukupni zbroj, to jest broj parnih. Tek tada možete napraviti <code>S</code> prave veličine. (Primjer: zbroj 3 znači da <code>S</code> ima 3 mjesta.)</li>
+<li>Paralelno upišite <code>S[Q[i]] = P[i]</code> za sve parne i. Dva parna elementa nikad nemaju isti <code>Q</code>, a redoslijed ostaje jer <code>Q</code> raste. (Primjer: element 2 ide na mjesto 0, element 4 na 1, element 6 na 2.)</li>
+<li>Složenost je O(1) + O(1) + O(log n) + O(1) = O(log n). (Primjer: 8 elemenata traži 3 razine prescana.)</li>
+</ol>
+<p><b>Slova.</b> <code>P</code> je ulazni niz. <code>R</code> je niz indikatora 0 i 1. <code>Q</code> je kopija koju prescan prepisuje. <code>S</code> je izlazni niz. <code>nParnih</code> je broj parnih elemenata.</p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab on" data-p="d" role="tab" aria-selected="true">Diff</button><button type="button" class="tab" data-p="z" role="tab" aria-selected="false">Zadano (zbirka)</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane on" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,72 +1,19 @@</span>
+<span class="del">-private static int[] Copy(int[] a, int N)</span>
+<span class="add">+static int[] SelektirajParne(int[] P)</span>
+<span> {</span>
+<span class="del">-    int[] ret = new int[a.Length];</span>
+<span class="del">-    List&lt;Task&gt; tasks = new List&lt;Task&gt;();</span>
+<span class="add">+    int n = P.Length;</span>
+<span class="add">+    var R = new int[n];</span>
+<span class="add">+    Parallel.For(0, n, i =&gt; R[i] = P[i] % 2 == 0 ? 1 : 0);   // indikatori</span>
+<span> </span>
+<span class="del">-    for (int i = 0; i &lt; N; i++)</span>
+<span class="del">-    {</span>
+<span class="del">-        Task t = Task.Factory.StartNew((object obj) =&gt;</span>
+<span class="del">-        {</span>
+<span class="del">-            int index = (int)obj;</span>
+<span class="del">-            ret[index] = a[index];</span>
+<span class="del">-        }, i);</span>
+<span class="del">-        tasks.Add(t);</span>
+<span class="del">-    }</span>
+<span class="del">-    Task.WaitAll(tasks.ToArray&lt;Task&gt;());   // barijera</span>
+<span class="add">+    var Q = (int[])R.Clone();                  // Prescan prepisuje niz, R još treba</span>
+<span class="add">+    int nParnih = Prescan(Q, (x, y) =&gt; x + y, 0);   // Q[i] = broj parnih prije i</span>
+<span> </span>
+<span class="del">-    return ret;</span>
+<span class="add">+    var S = new int[nParnih];                  // veličina je ukupni zbroj</span>
+<span class="add">+    Parallel.For(0, n, i =&gt; { if (R[i] == 1) S[Q[i]] = P[i]; });</span>
+<span class="add">+    return S;</span>
+<span> }</span>
+<span> </span>
+<span class="del">-private static void PostaviIndikatoreParnosti(int[] P, int[] R, int N)</span>
+<span class="add">+static void Main()</span>
+<span> {</span>
+<span class="del">-    List&lt;Task&gt; tasks = new List&lt;Task&gt;();</span>
+<span class="del">-    for (int i = 0; i &lt; N; i++)</span>
+<span class="del">-    {</span>
+<span class="del">-        Task t = Task.Factory.StartNew((object obj) =&gt;</span>
+<span class="del">-        {</span>
+<span class="del">-            int index = (int)obj;</span>
+<span class="del">-            if (P[index] % 2 == 0)</span>
+<span class="del">-                R[index] = 1;</span>
+<span class="del">-            else</span>
+<span class="del">-                R[index] = 0;</span>
+<span class="del">-        }, i);</span>
+<span class="del">-        tasks.Add(t);</span>
+<span class="del">-    }</span>
+<span class="del">-    Task.WaitAll(tasks.ToArray&lt;Task&gt;());   // barijera</span>
+<span class="add">+    int[] P = { 1, 2, 3, 4, 6, 8, 7, 10 };</span>
+<span class="add">+    Console.WriteLine(string.Join(" ", SelektirajParne(P)));   // 2 4 6 8 10</span>
+<span> }</span>
+<span class="del">-</span>
+<span class="del">-private static void PostaviParneURezultat(int[] P, int[] R, int[] Q, int[] S, int N)</span>
+<span class="del">-{</span>
+<span class="del">-    List&lt;Task&gt; tasks = new List&lt;Task&gt;();</span>
+<span class="del">-    for (int i = 0; i &lt; N; i++)</span>
+<span class="del">-    {</span>
+<span class="del">-        Task t = Task.Factory.StartNew((object obj) =&gt;</span>
+<span class="del">-        {</span>
+<span class="del">-            int index = (int)obj;</span>
+<span class="del">-            if (R[index] == 1)</span>
+<span class="del">-                S[Q[index]] = P[index];</span>
+<span class="del">-        }, i);</span>
+<span class="del">-        tasks.Add(t);</span>
+<span class="del">-    }</span>
+<span class="del">-    Task.WaitAll(tasks.ToArray&lt;Task&gt;());   // barijera</span>
+<span class="del">-}</span>
+<span class="del">-</span>
+<span class="del">-static void Main(string[] args)</span>
+<span class="del">-{</span>
+<span class="del">-    int[] P = new int[] { 1, 2, 3, 4, 5, 6, 7, 8 };   // duljina je potencija 2</span>
+<span class="del">-    int N = P.Length;</span>
+<span class="del">-</span>
+<span class="del">-    int[] R = new int[P.Length];</span>
+<span class="del">-    PostaviIndikatoreParnosti(P, R, N);</span>
+<span class="del">-</span>
+<span class="del">-    int[] Q = Copy(R, N);                              // sačuvati R</span>
+<span class="del">-</span>
+<span class="del">-    SumPrefixIdeal&lt;int&gt; spi = new SumPrefixIdeal&lt;int&gt;(Q);</span>
+<span class="del">-    int nParnih = spi.Prescan((x, y) =&gt; x + y, 0);     // Q = indeksi, vraća ukupno</span>
+<span class="del">-</span>
+<span class="del">-    int[] S = new int[nParnih];</span>
+<span class="del">-    PostaviParneURezultat(P, R, Q, S, N);</span>
+<span class="del">-</span>
+<span class="del">-    Console.WriteLine("S = {0}", Helper&lt;int&gt;.WriteArray(S));</span>
+<span class="del">-    Console.ReadLine();</span>
+<span class="del">-}</span></code></pre></div></div><div class="pane" data-p="z"><pre><code>private static int[] Copy(int[] a, int N)
+{
+    int[] ret = new int[a.Length];
+    List&lt;Task&gt; tasks = new List&lt;Task&gt;();
+
+    for (int i = 0; i &lt; N; i++)
+    {
+        Task t = Task.Factory.StartNew((object obj) =&gt;
+        {
+            int index = (int)obj;
+            ret[index] = a[index];
+        }, i);
+        tasks.Add(t);
+    }
+    Task.WaitAll(tasks.ToArray&lt;Task&gt;());   // barijera
+
+    return ret;
+}
+
+private static void PostaviIndikatoreParnosti(int[] P, int[] R, int N)
+{
+    List&lt;Task&gt; tasks = new List&lt;Task&gt;();
+    for (int i = 0; i &lt; N; i++)
+    {
+        Task t = Task.Factory.StartNew((object obj) =&gt;
+        {
+            int index = (int)obj;
+            if (P[index] % 2 == 0)
+                R[index] = 1;
+            else
+                R[index] = 0;
+        }, i);
+        tasks.Add(t);
+    }
+    Task.WaitAll(tasks.ToArray&lt;Task&gt;());   // barijera
+}
+
+private static void PostaviParneURezultat(int[] P, int[] R, int[] Q, int[] S, int N)
+{
+    List&lt;Task&gt; tasks = new List&lt;Task&gt;();
+    for (int i = 0; i &lt; N; i++)
+    {
+        Task t = Task.Factory.StartNew((object obj) =&gt;
+        {
+            int index = (int)obj;
+            if (R[index] == 1)
+                S[Q[index]] = P[index];
+        }, i);
+        tasks.Add(t);
+    }
+    Task.WaitAll(tasks.ToArray&lt;Task&gt;());   // barijera
+}
+
+static void Main(string[] args)
+{
+    int[] P = new int[] { 1, 2, 3, 4, 5, 6, 7, 8 };   // duljina je potencija 2
+    int N = P.Length;
+
+    int[] R = new int[P.Length];
+    PostaviIndikatoreParnosti(P, R, N);
+
+    int[] Q = Copy(R, N);                              // sačuvati R
+
+    SumPrefixIdeal&lt;int&gt; spi = new SumPrefixIdeal&lt;int&gt;(Q);
+    int nParnih = spi.Prescan((x, y) =&gt; x + y, 0);     // Q = indeksi, vraća ukupno
+
+    int[] S = new int[nParnih];
+    PostaviParneURezultat(P, R, Q, S, N);
+
+    Console.WriteLine("S = {0}", Helper&lt;int&gt;.WriteArray(S));
+    Console.ReadLine();
+}</code></pre></div><div class="pane" data-p="n"><pre><code>static int[] SelektirajParne(int[] P)
+{
+    int n = P.Length;
+    var R = new int[n];
+    Parallel.For(0, n, i =&gt; R[i] = P[i] % 2 == 0 ? 1 : 0);   // indikatori
+
+    var Q = (int[])R.Clone();                  // Prescan prepisuje niz, R još treba
+    int nParnih = Prescan(Q, (x, y) =&gt; x + y, 0);   // Q[i] = broj parnih prije i
+
+    var S = new int[nParnih];                  // veličina je ukupni zbroj
+    Parallel.For(0, n, i =&gt; { if (R[i] == 1) S[Q[i]] = P[i]; });
+    return S;
+}
+
+static void Main()
+{
+    int[] P = { 1, 2, 3, 4, 6, 8, 7, 10 };
+    Console.WriteLine(string.Join(" ", SelektirajParne(P)));   // 2 4 6 8 10
+}</code></pre></div></div>
+<div class="callout"><p><b>Pozor:</b></p>
+<ul>
+<li>Prescan je isključiv: <code>Q[0]</code> je uvijek 0 i ne uključuje element i. Sa scanom bi svi indeksi bili veći za jedan, pa bi zadnji upis pao izvan niza.</li>
+<li>Zbirka ovdje koristi <code>Task.Factory.StartNew</code> s parametrom <code>i</code>. Ovdje je to <code>Parallel.For</code>, a ishod je isti.</li>
+</ul></div>
+<h3 id="x7">Zadatak 7: AND, OR i XOR nad nizom bool vrijednosti</h3>
+<p><b>Zadatak.</b> Imate <code>SumPrefixIdeal</code>. Slučajni niz bool vrijednosti (duljina je potencija broja 2) reducirajte s AND, OR i XOR. XOR napišite kao <code>(a OR b) AND NOT(a AND b)</code>. Tri operatora rade paralelno, a i svaki <code>Reduce</code> je paralelan.</p>
+<p><b>Što zadatak traži.</b> Treba tri puta sažeti isti niz, svaki put drugim operatorom. Sva tri sažimanja moraju raditi istodobno.</p>
+<p><b>Koncepti.</b> <a class="xref" href="#f1" title="Scan, prescan, redukcija">Scan, prescan, redukcija</a>, <a class="xref" href="#f4" title="Zamke u operaciji">Zamke u operaciji</a>, <a class="xref" href="#c5" title="Task.Run, Result, WaitAll i Parallel.For">Task.Run, Result, WaitAll i Parallel.For</a>.</p>
+<p><b>Plan.</b></p>
+<ol>
+<li>Napravite tri kopije niza. <code>Reduce</code> mijenja niz na mjestu, pa bi operatori kvarili jedan drugome međurezultate. (Primjer: jedan niz od 8 elemenata, tri kopije.)</li>
+<li>Pokrenite tri taska, po jedan za OR, AND i XOR. Taskovi daju paralelnost među operatorima, a <code>Reduce</code> unutar svakog. (Primjer: tri taska rade istodobno, svaki nad svojom kopijom.)</li>
+<li>XOR je <code>(a || b) &amp;&amp; !(a &amp;&amp; b)</code>. Smije ići u <code>Reduce</code> jer su OR, AND i XOR asocijativni. (Primjer: true XOR true daje false, true XOR false daje true.)</li>
+<li>Pričekajte sva tri taska s <code>WaitAll</code>. Zatim ispišite nepromijenjeni izvorni niz i rezultate. (Primjer: 8 elemenata, tri rezultata.)</li>
+</ol>
+<p><b>Slova.</b> <code>a</code> i <code>b</code> su dvije bool vrijednosti. <code>niz</code> je izvorni niz. <code>orNiz</code>, <code>andNiz</code> i <code>xorNiz</code> su kopije. <code>rezOr</code>, <code>rezAnd</code> i <code>rezXor</code> su rezultatni taskovi.</p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab on" data-p="d" role="tab" aria-selected="true">Diff</button><button type="button" class="tab" data-p="z" role="tab" aria-selected="false">Zadano (zbirka)</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane on" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,45 +1,24 @@</span>
+<span class="del">-private static bool Xor(bool a, bool b)</span>
+<span class="add">+static bool Xor(bool a, bool b) =&gt; (a || b) &amp;&amp; !(a &amp;&amp; b);</span>
+<span class="add">+</span>
+<span class="add">+static void Main()</span>
+<span> {</span>
+<span class="del">-    return (a || b) &amp;&amp; !(a &amp;&amp; b);</span>
+<span class="del">-}</span>
+<span class="add">+    var rnd = new Random();</span>
+<span class="mov">+    bool[] niz = new bool[8];</span>
+<span class="add">+    for (int i = 0; i &lt; niz.Length; i++) niz[i] = rnd.Next(2) == 0;</span>
+<span> </span>
+<span class="del">-static void Main(string[] args)</span>
+<span class="del">-{</span>
+<span class="mov">-    bool[] niz = new bool[8];</span>
+<span class="del">-    Random rnd = new Random();</span>
+<span class="del">-    for (int i = 0; i &lt; niz.Length; i++)</span>
+<span class="del">-    {</span>
+<span class="del">-        int br = rnd.Next(0, 10);</span>
+<span class="del">-        niz[i] = br % 2 == 0;</span>
+<span class="del">-    }</span>
+<span class="add">+    // Reduce mijenja niz, zato svaki operator dobije svoju kopiju</span>
+<span class="add">+    var orNiz = (bool[])niz.Clone();</span>
+<span class="add">+    var andNiz = (bool[])niz.Clone();</span>
+<span class="add">+    var xorNiz = (bool[])niz.Clone();</span>
+<span> </span>
+<span class="del">-    var orNiz = Helper&lt;bool&gt;.Copy(niz);</span>
+<span class="del">-    var andNiz = Helper&lt;bool&gt;.Copy(niz);</span>
+<span class="del">-    var xorNiz = Helper&lt;bool&gt;.Copy(niz);</span>
+<span class="add">+    var rezOr = Task.Run(() =&gt; new SumPrefixIdeal&lt;bool&gt;(orNiz).Reduce((x, y) =&gt; x || y));</span>
+<span class="add">+    var rezAnd = Task.Run(() =&gt; new SumPrefixIdeal&lt;bool&gt;(andNiz).Reduce((x, y) =&gt; x &amp;&amp; y));</span>
+<span class="add">+    var rezXor = Task.Run(() =&gt; new SumPrefixIdeal&lt;bool&gt;(xorNiz).Reduce(Xor));</span>
+<span> </span>
+<span class="del">-    Task&lt;bool&gt; or = Task.Factory.StartNew(() =&gt;</span>
+<span class="del">-    {</span>
+<span class="del">-        SumPrefixIdeal&lt;bool&gt; sumPrefix = new SumPrefixIdeal&lt;bool&gt;(orNiz);</span>
+<span class="del">-        return sumPrefix.Reduce((x, y) =&gt; x || y);</span>
+<span class="del">-    });</span>
+<span class="del">-    Task&lt;bool&gt; and = Task.Factory.StartNew(() =&gt;</span>
+<span class="del">-    {</span>
+<span class="del">-        SumPrefixIdeal&lt;bool&gt; sumPrefix = new SumPrefixIdeal&lt;bool&gt;(andNiz);</span>
+<span class="del">-        return sumPrefix.Reduce((x, y) =&gt; x &amp;&amp; y);</span>
+<span class="del">-    });</span>
+<span class="del">-    Task&lt;bool&gt; xor = Task.Factory.StartNew(() =&gt;</span>
+<span class="del">-    {</span>
+<span class="del">-        SumPrefixIdeal&lt;bool&gt; sumPrefix = new SumPrefixIdeal&lt;bool&gt;(xorNiz);</span>
+<span class="del">-        // Da dobijemo rezultat primjene OR operatora na cijeli niz bool vrijednosti</span>
+<span class="del">-        return sumPrefix.Reduce((x, y) =&gt; Xor(x, y));</span>
+<span class="del">-    });</span>
+<span class="del">-    Task.WaitAll(or, and, xor);</span>
+<span class="add">+    Task.WaitAll(rezOr, rezAnd, rezXor);</span>
+<span> </span>
+<span class="del">-    Console.WriteLine("\\nOriginalni niz:&gt; ");</span>
+<span class="add">+    Console.Write("Niz: ");</span>
+<span>     foreach (var el in niz) Console.Write(el + " ");</span>
+<span>     Console.WriteLine();</span>
+<span class="del">-    Console.WriteLine("OR: " + or.Result);</span>
+<span class="del">-    Console.WriteLine("AND: " + and.Result);</span>
+<span class="del">-    Console.WriteLine("XOR: " + xor.Result);</span>
+<span class="del">-    Console.ReadLine();</span>
+<span class="add">+    Console.WriteLine($"OR: {rezOr.Result}  AND: {rezAnd.Result}  XOR: {rezXor.Result}");</span>
+<span> }</span></code></pre></div></div><div class="pane" data-p="z"><pre><code>private static bool Xor(bool a, bool b)
+{
+    return (a || b) &amp;&amp; !(a &amp;&amp; b);
+}
+
+static void Main(string[] args)
+{
+    bool[] niz = new bool[8];
+    Random rnd = new Random();
+    for (int i = 0; i &lt; niz.Length; i++)
+    {
+        int br = rnd.Next(0, 10);
+        niz[i] = br % 2 == 0;
+    }
+
+    var orNiz = Helper&lt;bool&gt;.Copy(niz);
+    var andNiz = Helper&lt;bool&gt;.Copy(niz);
+    var xorNiz = Helper&lt;bool&gt;.Copy(niz);
+
+    Task&lt;bool&gt; or = Task.Factory.StartNew(() =&gt;
+    {
+        SumPrefixIdeal&lt;bool&gt; sumPrefix = new SumPrefixIdeal&lt;bool&gt;(orNiz);
+        return sumPrefix.Reduce((x, y) =&gt; x || y);
+    });
+    Task&lt;bool&gt; and = Task.Factory.StartNew(() =&gt;
+    {
+        SumPrefixIdeal&lt;bool&gt; sumPrefix = new SumPrefixIdeal&lt;bool&gt;(andNiz);
+        return sumPrefix.Reduce((x, y) =&gt; x &amp;&amp; y);
+    });
+    Task&lt;bool&gt; xor = Task.Factory.StartNew(() =&gt;
+    {
+        SumPrefixIdeal&lt;bool&gt; sumPrefix = new SumPrefixIdeal&lt;bool&gt;(xorNiz);
+        // Da dobijemo rezultat primjene OR operatora na cijeli niz bool vrijednosti
+        return sumPrefix.Reduce((x, y) =&gt; Xor(x, y));
+    });
+    Task.WaitAll(or, and, xor);
+
+    Console.WriteLine("\\nOriginalni niz:&gt; ");
+    foreach (var el in niz) Console.Write(el + " ");
+    Console.WriteLine();
+    Console.WriteLine("OR: " + or.Result);
+    Console.WriteLine("AND: " + and.Result);
+    Console.WriteLine("XOR: " + xor.Result);
+    Console.ReadLine();
+}</code></pre></div><div class="pane" data-p="n"><pre><code>static bool Xor(bool a, bool b) =&gt; (a || b) &amp;&amp; !(a &amp;&amp; b);
+
+static void Main()
+{
+    var rnd = new Random();
+    bool[] niz = new bool[8];
+    for (int i = 0; i &lt; niz.Length; i++) niz[i] = rnd.Next(2) == 0;
+
+    // Reduce mijenja niz, zato svaki operator dobije svoju kopiju
+    var orNiz = (bool[])niz.Clone();
+    var andNiz = (bool[])niz.Clone();
+    var xorNiz = (bool[])niz.Clone();
+
+    var rezOr = Task.Run(() =&gt; new SumPrefixIdeal&lt;bool&gt;(orNiz).Reduce((x, y) =&gt; x || y));
+    var rezAnd = Task.Run(() =&gt; new SumPrefixIdeal&lt;bool&gt;(andNiz).Reduce((x, y) =&gt; x &amp;&amp; y));
+    var rezXor = Task.Run(() =&gt; new SumPrefixIdeal&lt;bool&gt;(xorNiz).Reduce(Xor));
+
+    Task.WaitAll(rezOr, rezAnd, rezXor);
+
+    Console.Write("Niz: ");
+    foreach (var el in niz) Console.Write(el + " ");
+    Console.WriteLine();
+    Console.WriteLine($"OR: {rezOr.Result}  AND: {rezAnd.Result}  XOR: {rezXor.Result}");
+}</code></pre></div></div>
+<div class="callout"><p><b>Pozor:</b></p>
+<ul>
+<li>Bez kopija tri taska pišu u isti niz. To je utrka podataka s pogrešnim rezultatima.</li>
+<li>Neasocijativna operacija (na primjer oduzimanje) daje u stablu drukčiji rezultat od slijednog.</li>
+<li>XOR cijelog niza je <code>true</code> točno kad je broj vrijednosti <code>true</code> neparan. Zbirka ovdje nema greške, samo komentar uz XOR krivo kaže „OR”.</li>
+</ul></div>
+<h3 id="x14">Zadatak 14: filozofi za stolom</h3>
+<p><b>Zadatak.</b> Pet filozofa uzima lijevu pa desnu vilicu i jede. Pokažite zastoj. Popravite ga na dva načina: redoslijedom uzimanja vilica i konobarom. Izmjerite vrijeme i broj obroka.</p>
+<p><b>Što zadatak traži.</b> Treba prvo prikazati zastoj, a zatim ga ukloniti na dva načina. Rješenje mora pokazati i da oba popravka stvarno rade, mjerenjem vremena i broja obroka.</p>
+<p><b>Koncepti.</b> <a class="xref" href="#g1" title="Zastoj i četiri uvjeta">Zastoj i četiri uvjeta</a>, <a class="xref" href="#g2" title="Filozofi za stolom i popravci">Filozofi za stolom i popravci</a>, <a class="xref" href="#g4" title="Semafor">Semafor</a>, <a class="xref" href="#d4" title="lock: pravila i zamke">lock: pravila i zamke</a>.</p>
+<p><b>Plan.</b></p>
+<ol>
+<li>Vilica je <code>lock</code>, a filozof je task. Svatko uzima <code>vilica[i]</code>, pa <code>vilica[(i + 1) % 5]</code>. (Primjer: filozof 4 uzima vilicu 4, pa vilicu 0.)</li>
+<li>Između prve i druge vilice stavite <code>Thread.Sleep(10)</code>. Svi tada drže lijevu prije nego što itko traži desnu, krug se zatvori i nastane zastoj. (Primjer: 5 filozofa drži 5 lijevih vilica.)</li>
+<li>Čekajte s <code>Task.WaitAll(taskovi, 3000)</code>. Vraća <code>false</code> ako zastoj traje, pa program ne visi zauvijek. (Primjer: nakon 3000 ms ispiše se „ZASTOJ”.)</li>
+<li>Popravak 1: uvijek prvo uzmite vilicu s manjim brojem. Nitko ne drži višu vilicu čekajući nižu, pa nema kružnog čekanja. (Primjer: filozof 4 uzima 0 pa 4, a ne 4 pa 0.)</li>
+<li>Popravak 2: <code>SemaphoreSlim(4)</code> pušta za stol najviše četiri filozofa. Petom uvijek ostaje slobodna vilica, pa krug od pet ne može nastati. <code>Release</code> ide u <code>finally</code>. (Primjer: 4 za stolom, 1 čeka.)</li>
+<li>Mjerite <code>Stopwatch</code>-om i brojite obroke po filozofu. Ispravno je kad svi imaju 20 obroka. (Primjer: 0 0 0 0 0 znači zastoj.)</li>
+</ol>
+<p><b>Slova.</b> <code>i</code> je redni broj filozofa. <code>N</code> je broj filozofa, ovdje 5. <code>prva</code> i <code>druga</code> su vilice koje filozof uzima. <code>obroci[i]</code> je broj obroka filozofa i. <code>D(i)</code> je desna vilica filozofa i.</p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab on" data-p="d" role="tab" aria-selected="true">Diff</button><button type="button" class="tab" data-p="z" role="tab" aria-selected="false">Zadano (pokvareno)</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane on" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,27 +1,56 @@</span>
+<span class="del">-// zadana (pokvarena) verzija: svatko uzima lijevu pa desnu vilicu</span>
+<span class="del">-const int N = 5;</span>
+<span class="del">-var vilica = Enumerable.Range(0, N).Select(_ =&gt; new object()).ToArray();</span>
+<span class="del">-int[] obroci = new int[N];</span>
+<span class="del">-</span>
+<span class="del">-void Jedi(int i)</span>
+<span class="del">-{</span>
+<span class="del">-    lock (vilica[i])</span>
+<span class="mov">-    {</span>
+<span class="del">-        Thread.Sleep(10);</span>
+<span class="del">-        lock (vilica[(i + 1) % N]) obroci[i]++;</span>
+<span class="mov">-    }</span>
+<span class="del">-}</span>
+<span class="del">-</span>
+<span> static void Main()</span>
+<span> {</span>
+<span class="del">-    var taskovi = new Task[N];</span>
+<span class="del">-    for (int i = 0; i &lt; N; i++)</span>
+<span class="add">+    const int N = 5, Obroka = 20;</span>
+<span class="add">+    var sw = new Stopwatch();</span>
+<span class="add">+</span>
+<span class="add">+    object[] NoveVilice() =&gt; Enumerable.Range(0, N).Select(_ =&gt; new object()).ToArray();</span>
+<span class="add">+</span>
+<span class="add">+    void Jedi(object[] v, int[] obroci, int i, int prva, int druga)</span>
+<span>     {</span>
+<span class="del">-        int k = i;</span>
+<span class="del">-        taskovi[i] = Task.Run(() =&gt; { for (int o = 0; o &lt; 20; o++) Jedi(k); });</span>
+<span class="add">+        lock (v[prva])</span>
+<span class="add">+        {</span>
+<span class="add">+            Thread.Sleep(10);                        // daje vremena da se krug zatvori</span>
+<span class="add">+            lock (v[druga]) obroci[i]++;</span>
+<span class="add">+        }</span>
+<span>     }</span>
+<span> </span>
+<span class="del">-    bool gotovo = Task.WaitAll(taskovi, 3000);     // false = zastoj</span>
+<span class="del">-    Console.WriteLine("Završilo: " + gotovo);</span>
+<span class="del">-    Console.WriteLine("Obroci: " + string.Join(" ", obroci));   // 0 0 0 0 0</span>
+<span class="add">+    bool Pokreni(string naziv, object[] v, int[] obroci, Action&lt;int&gt; posao)</span>
+<span class="mov">+    {</span>
+<span class="add">+        sw.Restart();</span>
+<span class="add">+        var taskovi = new Task[N];</span>
+<span class="add">+        for (int i = 0; i &lt; N; i++)</span>
+<span class="add">+        {</span>
+<span class="add">+            int k = i;</span>
+<span class="add">+            taskovi[i] = Task.Run(() =&gt; { for (int o = 0; o &lt; Obroka; o++) posao(k); });</span>
+<span class="add">+        }</span>
+<span class="add">+        bool gotovo = Task.WaitAll(taskovi, 3000);    // false znači zastoj</span>
+<span class="add">+        sw.Stop();</span>
+<span class="add">+        Console.WriteLine(naziv + ": " + (gotovo ? sw.ElapsedMilliseconds + " ms" : "ZASTOJ")</span>
+<span class="add">+            + "  obroci " + string.Join(" ", obroci));</span>
+<span class="add">+        return gotovo;</span>
+<span class="mov">+    }</span>
+<span class="add">+</span>
+<span class="add">+    int D(int i) =&gt; (i + 1) % N;</span>
+<span class="add">+</span>
+<span class="add">+    // 1. pokus: lijeva pa desna. Nove vilice za svaki pokus, jer zastoj drži brave.</span>
+<span class="add">+    var v = NoveVilice();</span>
+<span class="add">+    var obroci = new int[N];</span>
+<span class="add">+    Pokreni("lijeva pa desna", v, obroci, i =&gt; Jedi(v, obroci, i, i, D(i)));</span>
+<span class="add">+</span>
+<span class="add">+    // 2. popravak: prvo vilica s manjim brojem</span>
+<span class="add">+    v = NoveVilice();</span>
+<span class="add">+    obroci = new int[N];</span>
+<span class="add">+    Pokreni("redoslijed", v, obroci,</span>
+<span class="add">+        i =&gt; Jedi(v, obroci, i, Math.Min(i, D(i)), Math.Max(i, D(i))));</span>
+<span class="add">+</span>
+<span class="add">+    // 3. popravak: konobar pušta najviše N - 1 filozofa za stol</span>
+<span class="add">+    v = NoveVilice();</span>
+<span class="add">+    obroci = new int[N];</span>
+<span class="add">+    var konobar = new SemaphoreSlim(N - 1);</span>
+<span class="add">+    Pokreni("konobar", v, obroci, i =&gt;</span>
+<span class="add">+    {</span>
+<span class="add">+        konobar.Wait();</span>
+<span class="add">+        try { Jedi(v, obroci, i, i, D(i)); }</span>
+<span class="add">+        finally { konobar.Release(); }</span>
+<span class="add">+    });</span>
+<span> }</span></code></pre></div></div><div class="pane" data-p="z"><pre><code>// zadana (pokvarena) verzija: svatko uzima lijevu pa desnu vilicu
+const int N = 5;
+var vilica = Enumerable.Range(0, N).Select(_ =&gt; new object()).ToArray();
+int[] obroci = new int[N];
+
+void Jedi(int i)
+{
+    lock (vilica[i])
+    {
+        Thread.Sleep(10);
+        lock (vilica[(i + 1) % N]) obroci[i]++;
+    }
+}
+
+static void Main()
+{
+    var taskovi = new Task[N];
+    for (int i = 0; i &lt; N; i++)
+    {
+        int k = i;
+        taskovi[i] = Task.Run(() =&gt; { for (int o = 0; o &lt; 20; o++) Jedi(k); });
+    }
+
+    bool gotovo = Task.WaitAll(taskovi, 3000);     // false = zastoj
+    Console.WriteLine("Završilo: " + gotovo);
+    Console.WriteLine("Obroci: " + string.Join(" ", obroci));   // 0 0 0 0 0
+}</code></pre></div><div class="pane" data-p="n"><pre><code>static void Main()
+{
+    const int N = 5, Obroka = 20;
+    var sw = new Stopwatch();
+
+    object[] NoveVilice() =&gt; Enumerable.Range(0, N).Select(_ =&gt; new object()).ToArray();
+
+    void Jedi(object[] v, int[] obroci, int i, int prva, int druga)
+    {
+        lock (v[prva])
+        {
+            Thread.Sleep(10);                        // daje vremena da se krug zatvori
+            lock (v[druga]) obroci[i]++;
+        }
+    }
+
+    bool Pokreni(string naziv, object[] v, int[] obroci, Action&lt;int&gt; posao)
+    {
+        sw.Restart();
+        var taskovi = new Task[N];
+        for (int i = 0; i &lt; N; i++)
+        {
+            int k = i;
+            taskovi[i] = Task.Run(() =&gt; { for (int o = 0; o &lt; Obroka; o++) posao(k); });
+        }
+        bool gotovo = Task.WaitAll(taskovi, 3000);    // false znači zastoj
+        sw.Stop();
+        Console.WriteLine(naziv + ": " + (gotovo ? sw.ElapsedMilliseconds + " ms" : "ZASTOJ")
+            + "  obroci " + string.Join(" ", obroci));
+        return gotovo;
+    }
+
+    int D(int i) =&gt; (i + 1) % N;
+
+    // 1. pokus: lijeva pa desna. Nove vilice za svaki pokus, jer zastoj drži brave.
+    var v = NoveVilice();
+    var obroci = new int[N];
+    Pokreni("lijeva pa desna", v, obroci, i =&gt; Jedi(v, obroci, i, i, D(i)));
+
+    // 2. popravak: prvo vilica s manjim brojem
+    v = NoveVilice();
+    obroci = new int[N];
+    Pokreni("redoslijed", v, obroci,
+        i =&gt; Jedi(v, obroci, i, Math.Min(i, D(i)), Math.Max(i, D(i))));
+
+    // 3. popravak: konobar pušta najviše N - 1 filozofa za stol
+    v = NoveVilice();
+    obroci = new int[N];
+    var konobar = new SemaphoreSlim(N - 1);
+    Pokreni("konobar", v, obroci, i =&gt;
+    {
+        konobar.Wait();
+        try { Jedi(v, obroci, i, i, D(i)); }
+        finally { konobar.Release(); }
+    });
+}</code></pre></div></div>
+<div class="callout"><p><b>Pozor:</b></p>
+<ul>
+<li>Bez <code>Sleep</code> zastoj se pojavi tek ponekad. Krug zahtijeva da svi uzmu prvu vilicu prije ičije druge. Ne zaključujte da je kod dobar zato što je jednom prošao.</li>
+<li>Za svaki pokus napravite nove vilice. Zastoj zauvijek drži brave, pa bi sljedeći pokus s istim vilicama također stao.</li>
+<li>Vraćanje lijeve vilice i ponovni pokušaj (<code>TryEnter</code>) nije popravak. Zastoja nema, ali u istom ritmu nitko ne napreduje: živo blokiranje.</li>
+</ul></div>
+<h3 id="x15">Zadatak 15: parkiralište</h3>
+<p><b>Zadatak.</b> Na parkiralištu smiju biti najviše 3 automobila. Ostali čekaju. Automobil se može pokvariti dok je na mjestu, a mjesto se tada mora osloboditi.</p>
+<p><b>Što zadatak traži.</b> Treba ograničiti broj istodobnih taskova na 3. Iznimka (kvar) ne smije trajno zauzeti mjesto.</p>
+<p><b>Koncepti.</b> <a class="xref" href="#g4" title="Semafor">Semafor</a>, <a class="xref" href="#c5" title="Task.Run, Result, WaitAll i Parallel.For">Task.Run, Result, WaitAll i Parallel.For</a>.</p>
+<p><b>Plan.</b></p>
+<ol>
+<li>Mjesta su dozvole: <code>new SemaphoreSlim(3)</code>. Semafor pušta K taskova, a <code>lock</code> samo jednog. (Primjer: 12 automobila, 3 mjesta.)</li>
+<li>Automobil prvo zove <code>Wait()</code>. Ako nema slobodnog mjesta, task čeka. (Primjer: automobil 4 čeka dok neko ne izađe.)</li>
+<li>Sve nakon <code>Wait()</code> stavite u <code>try</code>, a <code>Release()</code> u <code>finally</code>. Kvar je iznimka, a iznimka preskače sve osim <code>finally</code>. (Primjer: 3 kvara, 3 vraćena mjesta.)</li>
+<li>Provjera: brojač unutra (<code>Interlocked</code>) nikad ne smije biti veći od 3. Na kraju <code>CurrentCount</code> mora opet biti 3. (Primjer: najviše unutra 3.)</li>
+<li>Iznimke iz taskova izlaze tek u <code>WaitAll</code> kao <code>AggregateException</code>. Uhvatite ih tamo. (Primjer: 3 kvara, 3 iznimke u jednoj <code>AggregateException</code>.)</li>
+</ol>
+<p><b>Slova.</b> <code>id</code> je oznaka automobila. <code>pokvaren</code> kaže hoće li automobil baciti iznimku. <code>unutra</code> je broj automobila na parkiralištu. <code>parkiraliste</code> je semafor s 3 dozvole.</p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab on" data-p="d" role="tab" aria-selected="true">Diff</button><button type="button" class="tab" data-p="z" role="tab" aria-selected="false">Zadano (pokvareno)</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane on" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,12 +1,37 @@</span>
+<span class="del">-var parkiraliste = new SemaphoreSlim(3);</span>
+<span class="del">-int unutra = 0;</span>
+<span class="add">+static void Main()</span>
+<span class="mov">+{</span>
+<span class="add">+    const int Mjesta = 3;</span>
+<span class="add">+    var parkiraliste = new SemaphoreSlim(Mjesta);</span>
+<span class="add">+    int unutra = 0;                             // automobili na parkiralištu</span>
+<span> </span>
+<span class="del">-void Automobil(int id, bool pokvaren)</span>
+<span class="mov">-{</span>
+<span class="del">-    parkiraliste.Wait();                        // uzmi mjesto ili čekaj</span>
+<span class="del">-    int sad = Interlocked.Increment(ref unutra);</span>
+<span class="del">-    Thread.Sleep(20);                           // parkiran</span>
+<span class="del">-    if (pokvaren) throw new InvalidOperationException("kvar");</span>
+<span class="del">-    Interlocked.Decrement(ref unutra);</span>
+<span class="del">-    parkiraliste.Release();                     // ovo se preskoči kad je kvar</span>
+<span class="add">+    void Automobil(int id, bool pokvaren)</span>
+<span class="add">+    {</span>
+<span class="add">+        parkiraliste.Wait();                    // uzmi mjesto ili čekaj</span>
+<span class="add">+        try</span>
+<span class="add">+        {</span>
+<span class="add">+            int sad = Interlocked.Increment(ref unutra);</span>
+<span class="add">+            if (sad &gt; Mjesta) Console.WriteLine("PREKORAČENJE: " + sad);</span>
+<span class="add">+            Thread.Sleep(20);                   // parkiran</span>
+<span class="add">+            Console.WriteLine("Auto " + id + " (" + sad + "/" + Mjesta + ")");</span>
+<span class="add">+            if (pokvaren) throw new InvalidOperationException("kvar " + id);</span>
+<span class="add">+        }</span>
+<span class="add">+        finally</span>
+<span class="add">+        {</span>
+<span class="add">+            Interlocked.Decrement(ref unutra);</span>
+<span class="add">+            parkiraliste.Release();             // i kad dođe do kvara</span>
+<span class="add">+        }</span>
+<span class="add">+    }</span>
+<span class="add">+</span>
+<span class="add">+    var taskovi = new Task[12];</span>
+<span class="add">+    for (int i = 0; i &lt; taskovi.Length; i++)</span>
+<span class="add">+    {</span>
+<span class="add">+        int id = i;</span>
+<span class="add">+        bool pokvaren = id % 4 == 0;            // 3 automobila se pokvare</span>
+<span class="add">+        taskovi[i] = Task.Run(() =&gt; Automobil(id, pokvaren));</span>
+<span class="add">+    }</span>
+<span class="add">+</span>
+<span class="add">+    try { Task.WaitAll(taskovi); }</span>
+<span class="add">+    catch (AggregateException e) { Console.WriteLine("Iznimke: " + e.InnerExceptions.Count); }</span>
+<span class="add">+</span>
+<span class="add">+    Console.WriteLine("Slobodnih mjesta na kraju: " + parkiraliste.CurrentCount);   // 3</span>
+<span> }</span></code></pre></div></div><div class="pane" data-p="z"><pre><code>var parkiraliste = new SemaphoreSlim(3);
+int unutra = 0;
+
+void Automobil(int id, bool pokvaren)
+{
+    parkiraliste.Wait();                        // uzmi mjesto ili čekaj
+    int sad = Interlocked.Increment(ref unutra);
+    Thread.Sleep(20);                           // parkiran
+    if (pokvaren) throw new InvalidOperationException("kvar");
+    Interlocked.Decrement(ref unutra);
+    parkiraliste.Release();                     // ovo se preskoči kad je kvar
+}</code></pre></div><div class="pane" data-p="n"><pre><code>static void Main()
+{
+    const int Mjesta = 3;
+    var parkiraliste = new SemaphoreSlim(Mjesta);
+    int unutra = 0;                             // automobili na parkiralištu
+
+    void Automobil(int id, bool pokvaren)
+    {
+        parkiraliste.Wait();                    // uzmi mjesto ili čekaj
+        try
+        {
+            int sad = Interlocked.Increment(ref unutra);
+            if (sad &gt; Mjesta) Console.WriteLine("PREKORAČENJE: " + sad);
+            Thread.Sleep(20);                   // parkiran
+            Console.WriteLine("Auto " + id + " (" + sad + "/" + Mjesta + ")");
+            if (pokvaren) throw new InvalidOperationException("kvar " + id);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref unutra);
+            parkiraliste.Release();             // i kad dođe do kvara
+        }
+    }
+
+    var taskovi = new Task[12];
+    for (int i = 0; i &lt; taskovi.Length; i++)
+    {
+        int id = i;
+        bool pokvaren = id % 4 == 0;            // 3 automobila se pokvare
+        taskovi[i] = Task.Run(() =&gt; Automobil(id, pokvaren));
+    }
+
+    try { Task.WaitAll(taskovi); }
+    catch (AggregateException e) { Console.WriteLine("Iznimke: " + e.InnerExceptions.Count); }
+
+    Console.WriteLine("Slobodnih mjesta na kraju: " + parkiraliste.CurrentCount);   // 3
+}</code></pre></div></div>
+<div class="callout"><p><b>Pozor:</b></p>
+<ul>
+<li><code>Wait()</code> mora biti prije <code>try</code>. Ako je unutra i ne uspije, <code>finally</code> bi vratio dozvolu koju task nikad nije uzeo.</li>
+<li>Višak <code>Release</code> diže brojač iznad 3 i parkiralište primi više automobila nego smije. Semafor ne provjerava tko ga vraća.</li>
+<li>Za „najviše K” koristite semafor, a ne <code>lock</code>. <code>lock</code> pušta samo jedan task.</li>
+</ul></div>
+<h3 id="x16">Zadatak 16: red s Monitor.Wait i PulseAll</h3>
+<p><b>Zadatak.</b> Zadan je red s <code>Dodaj</code> i <code>Uzmi</code> koji koristi <code>Monitor.Wait</code> i <code>Pulse</code>. Pronađite greške i popravite red. Više potrošača čeka na prazan red.</p>
+<p><b>Što zadatak traži.</b> Treba pronaći greške u zadanom redu i napisati ispravnu verziju. Ispravan red mora raditi s više potrošača i bez gubitka elemenata.</p>
+<p><b>Koncepti.</b> <a class="xref" href="#g5" title="Čekanje na uvjet: Wait i PulseAll">Čekanje na uvjet: Wait i PulseAll</a>, <a class="xref" href="#d4" title="lock: pravila i zamke">lock: pravila i zamke</a>, <a class="xref" href="#g6" title="BlockingCollection">BlockingCollection</a>.</p>
+<p><b>Plan.</b></p>
+<ol>
+<li><code>Wait</code> i <code>Pulse</code> smiju se zvati samo unutar <code>lock</code>. Inače se baca <code>SynchronizationLockException</code>. Zato <code>Dodaj</code> stavite pod <code>lock</code>. (Primjer: <code>Pulse</code> bez brave odmah pukne.)</li>
+<li>Zamijenite <code>if</code> s <code>while</code>. Nakon buđenja drugi je potrošač možda već uzeo element, pa uvjet treba provjeriti ponovno. (Primjer: 1 element i 2 potrošača.)</li>
+<li>Zamijenite <code>Pulse</code> s <code>PulseAll</code>. <code>Pulse</code> budi samo jednu dretvu, a to ne mora biti ona kojoj uvjet vrijedi. Zbog <code>while</code>, višak probuđenih samo ponovno čeka. (Primjer: 4 potrošača, 1 element.)</li>
+<li>Stavite i <code>Dequeue</code> pod isti <code>lock</code>. Provjera praznog reda i uzimanje moraju biti jedan korak (provjeri pa promijeni). (Primjer: provjera vidi 1, drugi uzme, vaš <code>Dequeue</code> pukne.)</li>
+<li>Provjera: 1 proizvođač, 4 potrošača, 10.000 elemenata, zbroj mora biti 50.005.000. (Primjer: 1 + 2 + ... + 10.000.)</li>
+</ol>
+<p><b>Slova.</b> <code>red</code> je <code>Queue&lt;int&gt;</code>. <code>brava</code> je privatni objekt za <code>lock</code>. <code>x</code> je element koji se dodaje. <code>brava</code> ne smije biti <code>this</code>.</p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab on" data-p="d" role="tab" aria-selected="true">Diff</button><button type="button" class="tab" data-p="z" role="tab" aria-selected="false">Zadano (pokvareno)</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane on" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,2 +1,5 @@</span>
+<span class="del">-public void Dodaj(int x) { red.Enqueue(x); Monitor.Pulse(brava); }   // nema lock</span>
+<span class="add">+public void Dodaj(int x)</span>
+<span class="add">+{</span>
+<span class="add">+    lock (brava) { red.Enqueue(x); Monitor.PulseAll(brava); }</span>
+<span class="add">+}</span>
+<span> </span>
+<span class="hunk">@@ -4,4 +7,7 @@</span>
+<span> {</span>
+<span class="del">-    lock (brava) { if (red.Count == 0) Monitor.Wait(brava); }        // if</span>
+<span class="del">-    return red.Dequeue();                                            // izvan locka</span>
+<span class="add">+    lock (brava)</span>
+<span class="add">+    {</span>
+<span class="add">+        while (red.Count == 0) Monitor.Wait(brava);   // Wait otpušta lock, a vraća ga prije povratka</span>
+<span class="add">+        return red.Dequeue();</span>
+<span class="add">+    }</span>
+<span> }</span></code></pre></div></div><div class="pane" data-p="z"><pre><code>public void Dodaj(int x) { red.Enqueue(x); Monitor.Pulse(brava); }   // nema lock
+
+public int Uzmi()
+{
+    lock (brava) { if (red.Count == 0) Monitor.Wait(brava); }        // if
+    return red.Dequeue();                                            // izvan locka
+}</code></pre></div><div class="pane" data-p="n"><pre><code>public void Dodaj(int x)
+{
+    lock (brava) { red.Enqueue(x); Monitor.PulseAll(brava); }
+}
+
+public int Uzmi()
+{
+    lock (brava)
+    {
+        while (red.Count == 0) Monitor.Wait(brava);   // Wait otpušta lock, a vraća ga prije povratka
+        return red.Dequeue();
+    }
+}</code></pre></div></div>
+<p>Izlaz: pokvareni <code>Dodaj</code> odmah baca <code>SynchronizationLockException</code>. Popravljeni red: zbroj 50005000.</p>
+<div class="callout"><p><b>Pozor:</b></p>
+<ul>
+<li>Pulse se ne pamti. Ako ga pošaljete prije nego što netko čeka, nestaje. Zato potrošač prvo provjeri uvjet pa tek onda zove <code>Wait</code>.</li>
+<li>Pokvareni red s <code>if</code> i <code>Dequeue</code> izvan locka ne mora pasti svaki put. Greška se vidi samo uz određeni raspored dretvi, zato je tražite čitanjem koda.</li>
+<li>U praksi je <code>BlockingCollection</code> jednostavniji: čekanje i uzimanje jedna su operacija.</li>
+</ul></div>
+<h3 id="x17">Zadatak 17: pet grešaka iz tjedana 1 do 6</h3>
+<p><b>Zadatak.</b> Zadano je pet kratkih ispisa s tipičnim greškama. Za svaki recite što je krivo i kako se popravlja.</p>
+<p><b>Što zadatak traži.</b> Treba prepoznati grešku u svakom ispisu i napisati popravak. Greške su iz cijelog gradiva prvih šest tjedana.</p>
+<p><b>Koncepti.</b> <a class="xref" href="#c4" title="Closure: lambda i varijabla petlje">Closure: lambda i varijabla petlje</a>, <a class="xref" href="#d1" title="Kako nastaje utrka podataka">Kako nastaje utrka podataka</a>, <a class="xref" href="#d6" title="Provjeri pa promijeni i compare-and-swap">Provjeri pa promijeni i compare-and-swap</a>, <a class="xref" href="#d4" title="lock: pravila i zamke">lock: pravila i zamke</a>.</p>
+<p><b>Plan.</b></p>
+<ol>
+<li>Za svaku varijablu u taskovima pitajte: tko je piše, a tko čita? Ako je dijeljena i netko piše, treba popravak. (Primjer: <code>i</code> iz petlje pišu svi taskovi.)</li>
+<li>Pitajte je li to jedan korak. Provjera pa promjena i <code>x++</code> nisu atomarni. (Primjer: <code>zaliha--</code> ima tri koraka.)</li>
+<li>Pitajte čeka li netko taskove i koriste li svi istu bravu. (Primjer: <code>new object()</code> u svakoj iteraciji nije ista brava.)</li>
+</ol>
+<p><b>Kod.</b> Svaka greška pokazuje što ispiše pokvarena verzija.</p>
+<p><b>1. Closure nad varijablom petlje.</b></p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab" data-p="d" role="tab" aria-selected="false">Diff</button><button type="button" class="tab on" data-p="z" role="tab" aria-selected="true">Pokvareno</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,2 +1,5 @@</span>
+<span> for (int i = 0; i &lt; 3; i++)</span>
+<span class="del">-    a[i] = Task.Run(() =&gt; ispis.Add(i));       // ispiše 3 3 3</span>
+<span class="add">+{</span>
+<span class="add">+    int k = i;                                  // kopija prije closurea</span>
+<span class="add">+    a[i] = Task.Run(() =&gt; ispis.Add(k));        // ispise 0 1 2</span>
+<span class="add">+}</span></code></pre></div></div><div class="pane on" data-p="z"><pre><code>for (int i = 0; i &lt; 3; i++)
+    a[i] = Task.Run(() =&gt; ispis.Add(i));       // ispiše 3 3 3</code></pre></div><div class="pane" data-p="n"><pre><code>for (int i = 0; i &lt; 3; i++)
+{
+    int k = i;                                  // kopija prije closurea
+    a[i] = Task.Run(() =&gt; ispis.Add(k));        // ispise 0 1 2
+}</code></pre></div></div>
+<p><b>2. Parallel.For sa zajedničkim zbrojem.</b></p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab" data-p="d" role="tab" aria-selected="false">Diff</button><button type="button" class="tab on" data-p="z" role="tab" aria-selected="true">Pokvareno</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,2 +1,5 @@</span>
+<span> long zbroj = 0;</span>
+<span class="del">-Parallel.For(0, 1000000, i =&gt; { zbroj += 1; });   // 182.324 umjesto 1.000.000</span>
+<span class="add">+Parallel.For(0, 1000000,</span>
+<span class="add">+    () =&gt; 0L,                                   // lokalni zbroj po dretvi</span>
+<span class="add">+    (i, stanje, lokalni) =&gt; lokalni + 1,</span>
+<span class="add">+    lokalni =&gt; Interlocked.Add(ref zbroj, lokalni));   // 1000000</span></code></pre></div></div><div class="pane on" data-p="z"><pre><code>long zbroj = 0;
+Parallel.For(0, 1000000, i =&gt; { zbroj += 1; });   // 182.324 umjesto 1.000.000</code></pre></div><div class="pane" data-p="n"><pre><code>long zbroj = 0;
+Parallel.For(0, 1000000,
+    () =&gt; 0L,                                   // lokalni zbroj po dretvi
+    (i, stanje, lokalni) =&gt; lokalni + 1,
+    lokalni =&gt; Interlocked.Add(ref zbroj, lokalni));   // 1000000</code></pre></div></div>
+<p><b>3. Provjeri pa promijeni.</b></p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab" data-p="d" role="tab" aria-selected="false">Diff</button><button type="button" class="tab on" data-p="z" role="tab" aria-selected="true">Pokvareno</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,4 +1,4 @@</span>
+<span class="del">-if (zaliha &gt; 0)            // zaliha je 1, a 100 taskova ovo izvrši</span>
+<span class="add">+lock (brava)</span>
+<span> {</span>
+<span class="del">-    zaliha--;              // prodano 12 puta</span>
+<span class="add">+    if (zaliha &gt; 0) zaliha--;                   // provjera i promjena zajedno</span>
+<span> }</span></code></pre></div></div><div class="pane on" data-p="z"><pre><code>if (zaliha &gt; 0)            // zaliha je 1, a 100 taskova ovo izvrši
+{
+    zaliha--;              // prodano 12 puta
+}</code></pre></div><div class="pane" data-p="n"><pre><code>lock (brava)
+{
+    if (zaliha &gt; 0) zaliha--;                   // provjera i promjena zajedno
+}</code></pre></div></div>
+<p><b>4. Nedostaje WaitAll.</b></p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab" data-p="d" role="tab" aria-selected="false">Diff</button><button type="button" class="tab on" data-p="z" role="tab" aria-selected="true">Pokvareno</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -1,2 +1,3 @@</span>
+<span> var t = Task.Run(() =&gt; { Thread.Sleep(100); gotovo = 1; });</span>
+<span class="del">-Console.WriteLine(gotovo);   // ispiše 0</span>
+<span class="add">+t.Wait();                                       // prije čitanja</span>
+<span class="add">+Console.WriteLine(gotovo);                      // ispiše 1</span></code></pre></div></div><div class="pane on" data-p="z"><pre><code>var t = Task.Run(() =&gt; { Thread.Sleep(100); gotovo = 1; });
+Console.WriteLine(gotovo);   // ispiše 0</code></pre></div><div class="pane" data-p="n"><pre><code>var t = Task.Run(() =&gt; { Thread.Sleep(100); gotovo = 1; });
+t.Wait();                                       // prije čitanja
+Console.WriteLine(gotovo);                      // ispiše 1</code></pre></div></div>
+<p><b>5. lock na različitim objektima.</b></p>
+<div class="codebox"><div class="tabs" role="tablist"><button type="button" class="tab" data-p="d" role="tab" aria-selected="false">Diff</button><button type="button" class="tab on" data-p="z" role="tab" aria-selected="true">Pokvareno</button><button type="button" class="tab" data-p="n" role="tab" aria-selected="false">Naš kod</button></div><div class="pane" data-p="d"><div class="diff"><pre><code><span class="hunk">@@ -2,3 +2,3 @@</span>
+<span> {</span>
+<span class="del">-    lock (new object()) brojac++;   // 138.256 umjesto 1.000.000</span>
+<span class="add">+    lock (brava) brojac++;                      // jedna zajednicka brava</span>
+<span> });</span></code></pre></div></div><div class="pane on" data-p="z"><pre><code>Parallel.For(0, 1000000, _ =&gt;
+{
+    lock (new object()) brojac++;   // 138.256 umjesto 1.000.000
+});</code></pre></div><div class="pane" data-p="n"><pre><code>Parallel.For(0, 1000000, _ =&gt;
+{
+    lock (brava) brojac++;                      // jedna zajednicka brava
+});</code></pre></div></div>
+<div class="callout"><p><b>Pozor:</b></p>
+<ul>
+<li>Još dvije česte greške: jedan <code>Random</code> dijeljen među taskovima (nije siguran za istodobnu upotrebu) i <code>Release</code> izvan <code>finally</code> (iznimka izgubi dozvolu).</li>
+<li>Utrka nije deterministička: pokvarena verzija ponekad da točan rezultat. Na ispitu je kod kriv i kad je jednom prošao.</li>
+</ul></div>
+</section>
+<section id="ch10" class="chapter">
+<h2>Podsjetnik</h2>
+<p class="lede"><span class="bdg zb">IZ ZBIRKE</span> Formule, tablica „kada što koristiti” i popis grešaka, nepromijenjeni. Ispod formula su izvedene dopune.</p>
+<h3 id="lk-numbers">Formule</h3>
+<div class="tw"><table>
+<tr><th>Formula</th><th>Slova</th><th>Primjer</th></tr>
+<tr><td>S = T(1)/T(N), E = S/N</td><td>N je broj jezgri. T(1) i T(N) su vremena na 1 i N jezgri. S je ubrzanje. E je učinkovitost.</td><td>S 6,31, E 0,53 pri N = 12</td></tr>
+<tr><td>Amdahl: S = 1/((1−P)+P/N)</td><td>N je broj jezgri. P je paralelni dio vremena, od 0 do 1.</td><td>P = 90 %, N = 10: 5,3. Granica 10.</td></tr>
+<tr><td>Režija: T(k) ≈ T(seq)/k + režija(k)</td><td>k je broj taskova. T(seq) je vrijeme sekvencijalnog programa. režija(k) je dodatno vrijeme za pokretanje, čekanje i spajanje.</td><td>1000 jedinica, 4 taska: oko 410, a ne 250</td></tr>
+<tr><td>Prefiksni zbroj: 2 log₂ n koraka, 2(n−1) operacija</td><td>n je broj elemenata.</td><td>n = 2²²: 44 koraka, 8.388.606 operacija</td></tr>
+<tr><td>Vrijeme bloka: 2(⌈n/p⌉ + ⌈lg p⌉)</td><td>n je broj elemenata. p je broj blokova (procesora). ⌈x⌉ je x zaokružen prema gore. lg je logaritam s bazom 2.</td><td>n = 2²², p = 12: 699.060</td></tr>
+</table></div>
+<div class="derived"><p class="gh"><span class="bdg dv">IZVEDENO</span> <b>Dopuna formulama</b> · nije s ispita; formule iz predavanja 2 i 3</p><div class="tw"><table><tr><th>Formula</th><th>Slova</th><th>Primjer</th></tr>
+<tr><td>P iz Amdahla: P = (1 − 1/S)/(1 − 1/N)</td><td>S je izmjereno ubrzanje, N broj jezgri.</td><td>S 2,5, N 4: P = 0,8</td></tr>
+<tr><td>Gustafson: S = N − s(N − 1)</td><td>s je slijedni dio izmjeren na N jezgri.</td><td>s 0,1, N 4: 3,7</td></tr>
+<tr><td>Karp–Flatt: e = (1/S − 1/N)/(1 − 1/N)</td><td>e je slijedni dio izračunan iz S.</td><td>S 2,5, N 4: e = 0,2</td></tr>
+<tr><td>SIMD naredbe: ⌈n/w⌉</td><td>n elemenata, w elemenata po naredbi.</td><td>18 i 4: 5</td></tr>
+</table></div></div>
+<h3 id="lk-kada">Kada što koristiti</h3>
+<p>Grupirano po konceptu. U svakom retku je jedan alat i uvjet kad ga uzimaš. Ako se dva alata nude, uzmi onaj koji traži manje dijeljenog stanja.</p>
+<h5>Zaštita jedne varijable</h5>
+<div class="tw"><table>
+<tr><th>Situacija</th><th>Alat</th><th>Napomena</th></tr>
+<tr><td>Uvećaj ili umanji za 1: <code>x++</code>, <code>--</code></td><td><code>Interlocked.Increment</code>, <code>Decrement</code></td><td>Jedna atomarna instrukcija.</td></tr>
+<tr><td>Dodaj proizvoljan iznos: <code>zbroj += y</code></td><td><code>Interlocked.Add</code></td><td>Vrati novu vrijednost, pa je ne moraš čitati.</td></tr>
+<tr><td>Zamijeni vrijednost, stara ne zanima</td><td><code>Interlocked.Exchange</code></td><td>Upisuje novo i vraća staro.</td></tr>
+<tr><td>Upiši samo ako je vrijednost još ista</td><td><code>Interlocked.CompareExchange</code> u <code>while</code> petlji</td><td>Bez petlje izgubiš ažuriranje.</td></tr>
+<tr><td>Zbroj iz mnogo taskova</td><td>lokalni zbroj po tasku, pa jedan <code>Add</code></td><td>Ne sinkroniziraj u svakoj iteraciji (40× sporije).</td></tr>
+</table></div>
+<h5>Više koraka ili više varijabli</h5>
+<div class="tw"><table>
+<tr><th>Situacija</th><th>Alat</th><th>Napomena</th></tr>
+<tr><td>Kratki kritični odsječak, jedan ulaz</td><td><code>lock</code> na privatnom objektu</td><td>Nikad <code>this</code>, string ni <code>typeof</code>. Bez <code>await</code> unutra.</td></tr>
+<tr><td>Ne želiš čekati brave cijelu vječnost</td><td><code>Monitor.TryEnter(ms)</code></td><td>Vrati <code>false</code>; nije popravak za zastoj.</td></tr>
+<tr><td>Dvije brave u istom tasku</td><td>isti redoslijed uzimanja u svim taskovima</td><td>Različit redoslijed je kružno čekanje.</td></tr>
+<tr><td>Resurs se vraća i kod iznimke</td><td><code>try</code> / <code>finally</code></td><td><code>Release</code> izvan <code>finally</code> izgubi dozvolu.</td></tr>
+</table></div>
+<h5>Dijeljene kolekcije</h5>
+<div class="tw"><table>
+<tr><th>Situacija</th><th>Alat</th><th>Napomena</th></tr>
+<tr><td>Poredak ulaza važan, čita se redom (FIFO)</td><td><code>ConcurrentQueue&lt;T&gt;</code></td><td>Redoslijed ulaza ostaje.</td></tr>
+<tr><td>Poredak obrnut, zadnji ulazi prvi izlazi (LIFO)</td><td><code>ConcurrentStack&lt;T&gt;</code></td><td>Zadnji uđe, prvi izađe: poredak ulaza se obrće.</td></tr>
+<tr><td>Poredak nevažan, samo skup elemenata</td><td><code>ConcurrentBag&lt;T&gt;</code></td><td>Nema zajamčenog redoslijeda ni mjesta.</td></tr>
+<tr><td>Ključ → vrijednost</td><td><code>ConcurrentDictionary&lt;K,V&gt;</code></td><td>Broj → skup id-ova.</td></tr>
+<tr><td>Proizvođač i potrošač, s čekanjem i kapacitetom</td><td><code>BlockingCollection&lt;T&gt;</code></td><td>Čekanje i uzimanje u jednom koraku.</td></tr>
+<tr><td>Vlastito pravilo čekanja (buffer, red s uvjetom)</td><td><code>Monitor.Wait</code> u <code>while</code>, pa <code>PulseAll</code></td><td>Ne <code>if</code>, ne samo <code>Pulse</code>.</td></tr>
+</table></div>
+<h5>Koliko ih smije istodobno</h5>
+<div class="tw"><table>
+<tr><th>Situacija</th><th>Alat</th><th>Napomena</th></tr>
+<tr><td>Najviše K (parkiralište, veza)</td><td><code>SemaphoreSlim(K)</code></td><td><code>Release</code> u <code>finally</code>.</td></tr>
+<tr><td>Najviše K, ali čekanje bez blokiranja dretve</td><td><code>SemaphoreSlim.WaitAsync()</code></td><td>U <code>async</code> metodi.</td></tr>
+<tr><td>Točno jedan</td><td><code>lock</code></td><td>Semafor s K = 1 radi isto, ali je sporiji.</td></tr>
+</table></div>
+<h5>Raspodjela posla</h5>
+<div class="tw"><table>
+<tr><th>Situacija</th><th>Alat</th><th>Napomena</th></tr>
+<tr><td>Isti posao za svaki indeks, sinkrono</td><td><code>Parallel.For</code></td><td>Sam čeka kraj, ne treba <code>WaitAll</code>.</td></tr>
+<tr><td>Različiti poslovi ili trebaš <code>Task</code> rezultat</td><td><code>Task.Run</code> + <code>WaitAll</code> ili <code>await</code></td><td>Bez čekanja čitaš napola gotov rezultat.</td></tr>
+<tr><td>Tijelo dugo blokira</td><td><code>Task.Factory.StartNew(..., LongRunning)</code></td><td>Dobiva vlastitu dretvu.</td></tr>
+<tr><td>Čekaš mrežu, disk ili vrijeme</td><td><code>async</code>/<code>await</code>, <code>Task.Delay(ms, ct)</code></td><td>Ne <code>Thread.Sleep</code>, <code>Wait</code>, <code>Result</code>.</td></tr>
+<tr><td>Čekaš vanjski događaj, dugo</td><td><code>TaskCompletionSource</code></td><td>Ne drži dretvu iz fonda.</td></tr>
+<tr><td>Malo n ili malo jezgri</td><td>sekvencijalna petlja</td><td>Režija je veća od posla (918 ms prema 0,51 ms).</td></tr>
+<tr><td>Ništa se ne dijeli</td><td>izolacija: lokalna kopija po tasku</td><td>Rezultate spoji na kraju.</td></tr>
+</table></div>
+<h5>Prekid i zastoj</h5>
+<div class="tw"><table>
+<tr><th>Situacija</th><th>Alat</th><th>Napomena</th></tr>
+<tr><td>Prekid dugog posla</td><td><code>CancellationToken</code> + provjera u petlji</td><td><code>Cancel()</code> sam ne prekida task.</td></tr>
+<tr><td>Čekanje koje poštuje token</td><td><code>Task.Delay(ms, ct)</code> ili <code>WaitOne(ms)</code></td><td><code>Thread.Sleep</code> ignorira token.</td></tr>
+<tr><td>Taskovi čekaju u krug</td><td>ukloni jedan od četiri uvjeta</td><td>Najlakše: isti redoslijed brava ili jedna brava.</td></tr>
+</table></div>
+<h5>Prefiksni zbroj</h5>
+<div class="tw"><table>
+<tr><th>Situacija</th><th>Alat</th><th>Napomena</th></tr>
+<tr><td>Treba samo ukupno</td><td><code>Reduce</code></td><td><code>n − 1</code> operacija.</td></tr>
+<tr><td>Treba mjesto svakog elementa</td><td><code>Prescan</code></td><td><code>2(n − 1)</code> operacija, mijenja ulazni niz.</td></tr>
+<tr><td>Pomaci blokova</td><td><code>Reduce</code> + <code>DownSweep</code> nad p zbrojeva</td><td>Jeftinije od prescana cijelog niza.</td></tr>
+<tr><td>Niz treba i poslije poziva</td><td><code>Clone()</code> prije poziva</td><td>Sve tri metode rade na mjestu.</td></tr>
+</table></div>
+<h3 id="lk-pitfalls">Greške koje treba pronaći</h3>
+<p>Oblik: što izgleda krivo → zašto je krivo → popravak. Samo obrasci koji se ne vide iz tablice gore.</p>
+<ul>
+<li><code>Task.Run(() =&gt; f(i))</code> u petlji <code>for</code> → lambda drži varijablu, ne vrijednost, pa svi vide zadnju → <code>int j = i;</code> unutar petlje.</li>
+<li><code>brojac++</code> iz više taskova → uvećanja se gube bez greške → <code>lock</code>, <code>Interlocked</code> ili lokalni brojač po tasku.</li>
+<li>Jedan <code>Random</code> za sve taskove → nije siguran za više dretvi, vraća 0 → vlastiti <code>Random</code> po tasku.</li>
+<li>Posao se dijeli s <code>N / k</code> → ostatak se gubi (N = 1.000.000.007, k = 8 gubi 7) → zadnji task dobije ostatak.</li>
+<li><code>lock (this)</code>, string, <code>typeof</code> ili nova brava u svakoj iteraciji → taskovi ne dijele istu bravu → jedan privatni <code>readonly</code> objekt.</li>
+<li><code>await</code> unutar <code>lock</code> → nastavak ide na drugu dretvu, brava ne vrijedi → izađi iz <code>lock</code> prije <code>await</code>.</li>
+<li>Task po elementu za sitan posao → režija veća od posla (918 ms prema 0,51 ms) → blokovi.</li>
+<li>Scan: sve razine odjednom → razina čita ono što prethodna tek piše → jedan <code>Parallel.For</code> po razini, barijera između.</li>
+<li>Status <code>Faulted</code> umjesto <code>Canceled</code> → token nije predan pri stvaranju taska → predaj token i tasku i metodi koja čeka, baci <code>OperationCanceledException</code>.</li>
+</ul>
+</section>
+</main></div>
+<div class="dock" role="toolbar" aria-label="Alati">
+  <button type="button" id="railBtn" aria-controls="rail" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h12M2 8h12M2 12h12"/></svg>Sadržaj</button>
+  <span class="sep"></span>
+  <button type="button" id="theme"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>Tema</button>
+</div>
+<script>
+var DECK={},NB={};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var dn=function(p){return parseInt(p.slice(1),10)};
+/* spoji uzastopne oznake u jednu */
+(function(){var refs=[].slice.call(document.querySelectorAll('.ref[data-k]')),done=new Set();
+  refs.forEach(function(r){if(done.has(r))return;var run=[r],n=r;
+    for(;;){var s=n.nextSibling;while(s&&s.nodeType===3&&!s.textContent.trim())s=s.nextSibling;
+      if(s&&s.nodeType===1&&s.classList.contains('ref')&&s.hasAttribute('data-k')){run.push(s);n=s}else break}
+    run.forEach(function(x){done.add(x)});
+    r.setAttribute('data-keys',run.map(function(x){return x.getAttribute('data-k')}).join(','));
+    run.slice(1).forEach(function(x){x.remove()})})})();
+function label(keys){var P=keys.map(function(k){return k.split(':')}),f=P[0];
+  var same=P.every(function(p){return p[0]===f[0]&&p[1]===f[1]});
+  var nums=P.map(function(p){return parseInt(p[2],10)});
+  var shown=nums.length>4?nums.slice(0,3).join(', ')+' i '+(nums.length-3):nums.join(', ');
+  if(!same)return keys.length+' izvora';
+  if(f[0]==='s')return 'Predavanje '+dn(f[1])+' · '+(nums.length>1?'slajd ':'slajd ')+shown;
+  var n=NB[f[1]];return (n?n.chip:'Bilježnica')+' · ćelija '+shown}
+document.querySelectorAll('.ref[data-keys]').forEach(function(r){
+  var keys=r.getAttribute('data-keys').split(',');r.tabIndex=0;r.setAttribute('role','button');
+  if(keys[0].charAt(0)==='n')r.classList.add('nb');r.textContent=label(keys)});
+var card=document.getElementById('card'),cur=null;
+function row(k,v){var d=el('div','row');d.appendChild(el('span','k',k));d.appendChild(el('span','v',v));var b=el('button',null,'Kopiraj');b.type='button';
+  b.onclick=function(e){e.stopPropagation();try{navigator.clipboard.writeText(v).then(function(){b.textContent='Kopirano'},function(){b.textContent='Označi'})}catch(x){b.textContent='Označi'}};d.appendChild(b);return d}
+function item(k){var p=k.split(':'),it=el('div','it');
+  if(p[0]==='s'){var d=DECK[p[1]],n=parseInt(p[2],10),nn=('0'+n).slice(-2);
+    it.appendChild(el('h5',null,'Predavanje '+dn(p[1])+' · slajd '+n+(d&&d.titles[n]?' · '+d.titles[n]:'')));
+    it.appendChild(row('Slika slajda','theory/sources/slides/'+p[1]+'/s-'+nn+'.png'));
+    it.appendChild(row('PDF (str. '+n+')','theory/sources/pdf/'+p[1]+'.pdf'));
+    it.appendChild(row('Transkript','theory/lectures/'+p[1]+'.md  (## Slajd '+nn+')'));
+  }else{var n=NB[p[1]],c=parseInt(p[2],10),cc=('0'+c).slice(-2);
+    it.appendChild(el('h5',null,(n?n.label:p[1])+' · ćelija '+c));
+    it.appendChild(row('Bilježnica',n?n.path:p[1]));
+    it.appendChild(row('Transkript','theory/notebooks/'+p[1]+'.md  (## Ćelija '+cc+')'));
+    if(n&&n.figs&&n.figs[c])it.appendChild(row('Slika izlaza',n.figs[c]))}
+  return it}
+function show(r){card.textContent='';r.getAttribute('data-keys').split(',').forEach(function(k){card.appendChild(item(k))});
+  card.hidden=false;var b=r.getBoundingClientRect(),w=card.offsetWidth,h=card.offsetHeight;
+  var x=Math.max(8,Math.min(b.left,innerWidth-w-8)),y=b.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,b.top-h-8);
+  card.style.left=x+'px';card.style.top=y+'px';if(cur)cur.classList.remove('open');cur=r;r.classList.add('open')}
+function hide(){card.hidden=true;if(cur)cur.classList.remove('open')}
+document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('.ref[data-keys]');
+  if(r){if(cur===r&&!card.hidden){hide();return}show(r);return}if(!card.contains(e.target))hide()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')hide();
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('ref')){e.preventDefault();e.target.click()}});
+/* kazalo */
+var rail=document.getElementById('railBody'),railNav=document.getElementById('rail'),toc=document.getElementById('toc'),links=[],groups={};
+document.querySelectorAll('section.chapter').forEach(function(s,i){
+  var h=s.querySelector('h2');if(!h)return;var isSrc=s.id==='sources';
+  var a=el('a','ch',h.textContent);a.href='#'+s.id;a.dataset.t=s.id;rail.appendChild(a);links.push(a);
+  if(!isSrc){var li=el('li'),t=el('a');t.href='#'+s.id;t.appendChild(el('span',null,h.textContent));li.appendChild(t);toc.appendChild(li)}
+  var g=el('div','grp');g.id='g-'+s.id;rail.appendChild(g);groups[s.id]=g;
+  s.querySelectorAll('h3').forEach(function(t,j){if(!t.id)t.id=s.id+'-s'+j;var b=el('a','sec',t.textContent);b.href='#'+t.id;b.dataset.t=t.id;g.appendChild(b);links.push(b)})});
+var heads=links.map(function(a){return document.getElementById(a.dataset.t)}),tick=false;
+function upd(){tick=false;var dh=document.documentElement,mx=dh.scrollHeight-innerHeight;document.getElementById('bar').style.width=(mx>0?Math.min(100,scrollY/mx*100):0)+'%';
+  var idx=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].getBoundingClientRect().top<innerHeight*0.3)idx=i}
+  var chap=null;for(var j=idx;j>=0;j--){if(links[j].classList.contains('ch')){chap=links[j].dataset.t;break}}
+  Object.keys(groups).forEach(function(k){groups[k].classList.toggle('open',k===chap)});
+  links.forEach(function(a,i){a.classList.toggle('on',i===idx)})}
+addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
+/* kontrole */
+var B=document.body,rb=document.getElementById('railBtn');
+function setRail(on){B.classList.toggle('rail-on',on);rb.setAttribute('aria-expanded',on);if(on)upd()}
+rb.onclick=function(e){e.stopPropagation();setRail(!B.classList.contains('rail-on'))};
+document.getElementById('railX').onclick=function(){setRail(false)};
+railNav.addEventListener('click',function(e){if(e.target.closest('a'))setRail(false)});
+document.addEventListener('click',function(e){if(B.classList.contains('rail-on')&&!railNav.contains(e.target))setRail(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')setRail(false)});
+try{var T=localStorage.getItem('nnTheme');if(T)document.documentElement.setAttribute('data-theme',T)}catch(e){}
+document.getElementById('theme').onclick=function(){var d=document.documentElement,c=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=c==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('nnTheme',n)}catch(e){}};
+upd();
+</script>
+<script>(function(){
+var UID=0;
+function fmt(x,d){return Number(x).toLocaleString('hr-HR',{maximumFractionDigits:d==null?2:d,minimumFractionDigits:d==null?0:d})}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function mk(r,h){r.u='w'+(++UID)+'-';r.innerHTML=h.replace(/\{u\}/g,r.u)}
+function g(r,id){return r.querySelector('#'+r.u+id)}
+function slider(id,label,min,max,step,val){return '<div class="ctl"><label for="{u}'+id+'">'+label+' <b id="{u}'+id+'v"></b></label><input type="range" id="{u}'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"></div>'}
+function bind(r,ids,fn){ids.forEach(function(i){g(r,i).addEventListener('input',fn)});fn()}
+function val(r,id){return parseFloat(g(r,id).value)}
+function setv(r,id,t){g(r,id+'v').textContent=t}
+function path(pts){return pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ')}
+var W=320,H=204,L=38,R=10,T=14,B=36;
+function chart(spec){
+  var sx=function(x){return L+(W-L-R)*(x-(spec.xmin||0))/(spec.xmax-(spec.xmin||0))},sy=function(y){return H-B-(H-B-T)*Math.min(y,spec.ymax)/spec.ymax};
+  var g='';
+  spec.yt.forEach(function(y){g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+sy(y)+'" y2="'+sy(y)+'"/><text class="tx" x="'+(L-6)+'" y="'+(sy(y)+4)+'" text-anchor="end">'+fmt(y,spec.yd||0)+'</text>'});
+  spec.xt.forEach(function(x){g+='<text class="tx" x="'+sx(x)+'" y="'+(H-B+16)+'" text-anchor="middle">'+x+'</text>'});
+  g+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'"/><line class="ax" x1="'+L+'" x2="'+L+'" y1="'+T+'" y2="'+(H-B)+'"/>';
+  spec.lines.forEach(function(l){g+='<path class="'+l.cls+'" d="'+path(l.pts.map(function(p){return [sx(p[0]),sy(p[1])]}))+'"/>'});
+  if(spec.hline!=null)g+='<line class="lim" x1="'+L+'" x2="'+(W-R)+'" y1="'+sy(spec.hline)+'" y2="'+sy(spec.hline)+'"/>'+(spec.hlabel?'<text class="tx" x="'+(W-R-2)+'" y="'+(sy(spec.hline)-4)+'" text-anchor="end">'+spec.hlabel+'</text>':'');
+  if(spec.dot)g+='<circle class="dt" cx="'+sx(spec.dot[0])+'" cy="'+sy(spec.dot[1])+'" r="5"/>';
+  g+='<text class="tx" x="'+(W-R)+'" y="'+(H-2)+'" text-anchor="end">'+spec.xl+'</text><text class="tx" x="'+L+'" y="'+(T-3)+'" text-anchor="start">'+spec.yl+'</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(spec.alt)+'">'+g+'</svg>'}
+function bar(lab,v,mx,cls,txt){return '<div class="br"><span class="bl">'+lab+'</span><span class="bb"><i class="'+cls+'" style="width:'+Math.max(0.5,100*v/mx)+'%"></i></span><span class="bv">'+(txt||fmt(v,0))+'</span></div>'}
+var OUT='<div class="out" id="{u}o" role="status" aria-live="polite"></div>';
+var builders={};
+
+/* ---------- more widgets ---------- */
+function tl(rows,total,unit){ /* timeline rows: {label, segs:[[start,len,cls,text]]} */
+  var h='<div class="tlw">';
+  rows.forEach(function(r){h+='<div class="tlr"><span class="tll">'+esc(r.label)+'</span><span class="tlt">';
+    r.segs.forEach(function(s){h+='<i class="'+s[2]+'" style="left:'+(100*s[0]/total)+'%;width:'+(100*s[1]/total)+'%" title="'+esc(s[3]||'')+'">'+esc(s[3]||'')+'</i>'});
+    h+='</span></div>'});
+  h+='<div class="tlr"><span class="tll"></span><span class="tlax">0<em>'+total+' '+(unit||'')+'</em></span></div></div>';return h}
+function btn(id,t){return '<button type="button" id="{u}'+id+'">'+t+'</button>'}
+function sel(id,label,opts){return '<div class="ctl"><label for="{u}'+id+'">'+label+'</label><select id="{u}'+id+'">'+opts.map(function(o){return '<option value="'+o[0]+'">'+esc(o[1])+'</option>'}).join('')+'</select></div>'}
+
+function diag(is,pu,ds){function row(l,n,c){var h='<div class="drow"><span class="dl">'+l+'</span><span class="chips">';for(var i=0;i<n;i++)h+='<span class="'+c+'">'+(i+1)+'</span>';return h+'</span></div>'}
+  return '<div class="diag">'+row('Tokovi instrukcija',is,'ci')+'<div class="darr">↓</div>'+row('Procesne jedinice',pu,'cp')+'<div class="darr">↓</div>'+row('Tokovi podataka',ds,'cd')+'</div>'}
+/* Amdahl */
+builders.amdahl=function(r){
+  mk(r,'<p class="viz-t">Pogledajte koliko ubrzanje daje više jezgri</p>'+
+   slider('P','Udio posla koji se može izvoditi paralelno (P)',0,99,1,90)+slider('N','Broj jezgri (N)',1,64,1,10)+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre>'+OUT+'<div id="{u}c"></div>'+
+   '<p class="cap">Slova: P je dio posla koji se može izvoditi paralelno, N je broj jezgri, S je ubrzanje, a s je sekvencijalni dio posla (s = 1 − P).</p><p class="cap">Plava linija je Amdahlovo ubrzanje S = 1 / ((1 − P) + P/N), crtkana je granica 1/(1 − P), a točkasta idealno S = N. Sekvencijalni dio ostaje isti pa ubrzanje nikad ne prelazi granicu.</p>');
+  bind(r,['P','N'],draw);
+  function draw(){var P=val(r,'P')/100,N=val(r,'N');
+    var A=function(n){return 1/((1-P)+P/n)},S=A(N),E=S/N,lim=1/(1-P);
+    setv(r,'P',fmt(P*100,0)+' %');setv(r,'N',N);
+    g(r,'code').textContent='double P = '+P.toFixed(2)+'; int N = '+N+';\ndouble S = 1 / ((1 - P) + P / N);   // Amdahl\ndouble E = S / N;                   // učinkovitost\ndouble granica = 1 / (1 - P);       // N -> beskonačno';
+    g(r,'o').innerHTML='Ubrzanje S = <b>'+fmt(S,2)+'</b> &nbsp; Učinkovitost E = S/N = <b>'+fmt(E*100,0)+' %</b><br>Granica uz neograničen broj jezgri: <b>'+fmt(lim,1)+'</b>';
+    var a=[],id=[];for(var n=1;n<=64;n++){a.push([n,A(n)]);id.push([n,n])}
+    var ls=[{pts:id,cls:'ln3'},{pts:a,cls:'ln1'}];
+    g(r,'c').innerHTML=chart({xmax:64,ymax:64,xt:[1,16,32,48,64],yt:[0,16,32,48,64],xl:'jezgre N',yl:'ubrzanje S',alt:'Ubrzanje u odnosu na broj jezgri. Za N = '+N+' ubrzanje je '+fmt(S,2)+', a granica je '+fmt(lim,1)+'.',lines:ls,hline:lim,hlabel:'granica',dot:[N,S]})}};
+/* Overhead */
+builders.overhead=function(r){
+  mk(r,'<p class="viz-t">Povećavajte broj taskova: isprva pomaže, zatim šteti</p>'+
+   slider('K','Broj taskova (k)',1,64,1,4)+slider('C','Režija po tasku (c, vremenske jedinice)',0,100,5,40)+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre>'+OUT+'<div id="{u}c"></div>'+
+   '<p class="cap">Posao traje 1000 vremenskih jedinica. Slova: k je broj taskova, a c je režija jednog taska. Ukupno vrijeme (plava) je 1000/k + c · k. Više taskova smanjuje dio posla (točkasta), ali povećava dio režije (narančasta).</p>');
+  bind(r,['K','C'],function(){var k=val(r,'K'),c=val(r,'C'),Tt=function(x){return 1000/x+c*x},t=Tt(k);
+    setv(r,'K',k);setv(r,'C',c);
+    var best=c>0?Math.sqrt(1000/c):64;best=Math.max(1,Math.min(64,Math.round(best)));
+    g(r,'code').textContent='double c = '+c+'; int k = '+k+';\ndouble posao = 1000.0 / k;    // dio posla\ndouble rezija = c * k;        // dio režije\ndouble T = posao + rezija;    // ukupno vrijeme\n'+(c>0?'int najbolji = (int)Math.Round(Math.Sqrt(1000 / c));':'int najbolji = 64;   // c = 0: više taskova uvijek pomaže');
+    g(r,'o').innerHTML='Vrijeme (taskova: '+k+'): <b>'+fmt(t,0)+'</b> &nbsp; Dio posla: '+fmt(1000/k,0)+' &nbsp; Dio režije: '+fmt(c*k,0)+'<br>Najbolji broj taskova u ovom modelu: <b>'+best+'</b> (vrijeme '+fmt(Tt(best),0)+'). Sekvencijalno vrijeme: 1000.';
+    var tot=[],wk=[],ov=[];for(var x=1;x<=64;x++){tot.push([x,Tt(x)]);wk.push([x,1000/x]);ov.push([x,c*x])}
+    g(r,'c').innerHTML=chart({xmax:64,ymax:2000,xt:[1,16,32,48,64],yt:[0,500,1000,1500,2000],xl:'taskovi k',yl:'vrijeme',alt:'Vrijeme u odnosu na broj taskova. Uz k = '+k+' vrijeme je '+fmt(t,0)+'.',lines:[{pts:wk,cls:'ln3'},{pts:ov,cls:'ln2'},{pts:tot,cls:'ln1'}],hline:1000,hlabel:'sekvencijalno 1000',dot:[k,t]})})};
+/* Closure */
+builders.closure=function(r){
+  mk(r,'<p class="viz-t">Pokrenite taskove i pogledajte što ispisuju</p>'+
+   '<div class="row2"><label><input type="checkbox" id="{u}cp"> Prvo kopiraj varijablu petlje: <code>int j = i;</code></label></div>'+
+   '<div class="btns">'+btn('run','Pokreni taskove')+'</div><p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre><div id="{u}o" role="status" aria-live="polite"></div>'+
+   '<p class="cap">Lambda čuva varijablu, a ne njezinu vrijednost: kad taskovi krenu, petlja je gotova i <code>i</code> je 40. Kopija <code>j</code> daje svakom tasku vlastitu varijablu.</p>');
+  function code(){var c=g(r,'cp').checked;
+    g(r,'code').textContent='for (int i = 0; i < 40; i += 10)\n{\n'+(c?'    int j = i;\n':'')+'    tasks.Add(Task.Run(() => Console.Write('+(c?'j':'i')+' + " ")));\n}';}
+  function run(){var c=g(r,'cp').checked,out=c?[0,10,20,30]:[40,40,40,40];
+    if(c)out.sort(function(){return Math.random()-0.5});
+    g(r,'o').innerHTML='Ispis: <b>'+out.join(' ')+'</b>'+(c?' (bilo kojim redoslijedom)':'. Svi taskovi vide konačnu vrijednost varijable <code>i</code>.')}
+  g(r,'cp').onchange=function(){code();g(r,'o').textContent=''};g(r,'run').onclick=run;code();run()};
+/* async/await */
+builders.async=function(r){
+  mk(r,'<p class="viz-t">Promijenite broj čekanja od 1 sekunde i usporedite vremena</p>'+slider('N','Broj čekanja',1,100,1,3)+slider('P','Dretve koje fond dretvi ima na početku',1,16,1,12)+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre>'+OUT+
+   '<p class="cap">Čekanje ne treba jezgru: <code>await</code> vraća dretvu fondu dok task čeka, pa se sva čekanja preklapaju. <code>Thread.Sleep</code> drži dretvu, pa se istodobno čeka samo onoliko puta koliko ima slobodnih dretvi.</p>');
+  g(r,'code').textContent='var taskovi = new List<Task>();\n// await: dretva se vraća fondu dok task čeka\nfor (int i = 0; i < n; i++)\n    taskovi.Add(Task.Delay(1000));\nawait Task.WhenAll(taskovi);\n\n// Thread.Sleep: dretva ostaje zauzeta\nfor (int i = 0; i < n; i++)\n    taskovi.Add(Task.Run(() => Thread.Sleep(1000)));';
+  bind(r,['N','P'],function(){var n=val(r,'N'),p=val(r,'P');setv(r,'N',n);setv(r,'P',p);
+    var one=n*1000,sl=Math.ceil(n/p)*1000,aw=1000,mx=Math.max(one,sl,aw);
+    g(r,'o').innerHTML=bar('Jedno za drugim',one,mx,'b3',fmt(one,0)+' ms')+bar('Thread.Sleep u fondu dretvi (model)',sl,mx,'b2',fmt(sl,0)+' ms')+bar('await s WhenAll',aw,mx,'b1',fmt(aw,0)+' ms')+'<br>Broj čekanja s <code>await</code>: <b>'+n+'</b>. Ne troši se ni jezgra ni blokirana dretva.'})};
+/* Data race */
+builders.race=function(r){
+  var st;
+  mk(r,'<p class="viz-t">Izgubite povećanje: dva taska izvode <code>counter++</code></p>'+
+   '<p class="cap">Svaki task čita brojač, dodaje 1 i upisuje natrag; točan rezultat je 2. Neka oba taska pročitaju prije nego što jedan upiše.</p>'+
+   '<div class="row2"><label><input type="checkbox" id="{u}lk"> Zaštiti tri koraka naredbom <code>lock</code></label></div>'+
+   '<div class="btns"><button type="button" id="{u}a">Sljedeći korak taska A</button><button type="button" id="{u}b">Sljedeći korak taska B</button><button type="button" id="{u}rs">Ponovno</button></div>'+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre>'+OUT);
+  var names=['pročitaj brojač u registar','dodaj 1 u registar','upiši registar u brojač','gotovo'];
+  function lk(){return g(r,'lk').checked}
+  function code(){var l=lk();
+    g(r,'code').textContent='static int brojac = 0;\nstatic readonly object brava = new object();\n\nstatic void Povecaj()\n{\n'+(l?'    lock (brava)   // drugi task čeka\n    {\n        brojac++;\n    }\n':'    brojac++;   // tri koraka: učitaj, dodaj 1, upiši\n')+'}\n\nvar a = Task.Run(Povecaj);\nvar b = Task.Run(Povecaj);\nTask.WaitAll(a, b);';}
+  function reset(){st={c:0,t:[{pc:0,reg:null},{pc:0,reg:null}],lock:-1,msg:''};code();draw()}
+  function can(i){var t=st.t[i];if(t.pc>=3)return false;if(lk()&&t.pc===0&&st.lock!==-1&&st.lock!==i)return false;return true}
+  function step(i){var t=st.t[i];
+    if(t.pc>=3){st.msg='Task '+'AB'[i]+' je već gotov.';draw();return}
+    if(!can(i)){st.msg='Task '+'AB'[i]+' mora čekati: drugi task drži lock.';draw();return}
+    st.msg='';
+    if(t.pc===0){if(lk())st.lock=i;t.reg=st.c;st.msg='Task '+'AB'[i]+' čita '+st.c+'.'}
+    else if(t.pc===1){t.reg=t.reg+1;st.msg='Task '+'AB'[i]+' sada u registru ima '+t.reg+'.'}
+    else if(t.pc===2){var lost=st.c>t.reg-1;st.msg='Task '+'AB'[i]+' upisuje '+t.reg+' preko '+st.c+'.'+(lost?' Povećanje drugog taska je izgubljeno.':'');st.c=t.reg;if(st.lock===i)st.lock=-1}
+    t.pc++;draw()}
+  function draw(){var h='<div class="cells"><span class="cell wide"><i>zajednička memorija: brojač</i>'+st.c+'</span>';
+    st.t.forEach(function(t,i){h+='<span class="cell wide"><i>registar taska '+'AB'[i]+'</i>'+(t.reg==null?'-':t.reg)+'</span>'});
+    h+='</div><div class="tw"><table><tr><th>Task</th><th>Sljedeći korak</th></tr>';
+    st.t.forEach(function(t,i){h+='<tr><td>'+'AB'[i]+'</td><td>'+(t.pc<3?(t.pc+1)+'. '+names[t.pc]:'gotovo')+'</td></tr>'});
+    h+='</table></div>';
+    if(st.msg)h+=esc(st.msg)+'<br>';
+    if(st.t[0].pc>=3&&st.t[1].pc>=3)h+='<b>'+(st.c===2?'Točno: 2.':'Povećanje je izgubljeno! Rezultat je '+st.c+', a ne 2. Oba taska pročitala su istu staru vrijednost.')+'</b>';
+    g(r,'o').innerHTML=h;g(r,'a').disabled=!can(0);g(r,'b').disabled=!can(1)}
+  g(r,'a').onclick=function(){step(0)};g(r,'b').onclick=function(){step(1)};
+  g(r,'rs').onclick=reset;g(r,'lk').onchange=reset;
+  reset()};
+/* CAS */
+builders.cas=function(r){
+  var st;
+  mk(r,'<p class="viz-t">Dva taska dodaju po 10 na isti račun; vi birate redoslijed koraka</p>'+
+   '<div class="row2"><label><input type="checkbox" id="{u}pl"> Obično pisanje umjesto <code>CompareExchange</code></label></div>'+
+   '<div class="btns">'+btn('a','Korak taska A')+btn('b','Korak taska B')+btn('rs','Ponovno')+'</div><p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre><div id="{u}o" role="status" aria-live="polite"></div>'+
+   '<p class="cap">CompareExchange(ref x, novo, staro) upisuje samo ako je x još jednak staro, a provjera i upis su jedna atomarna operacija. Ako je drugi task bio brži, ništa se ne upisuje i task ponovno čita.</p>');
+  var names=['čita stanje','računa staro + 10','upisuje novo'];
+  function code(){g(r,'code').textContent=plain()?
+    '// tri koraka: učitaj, dodaj 10, upiši\nlong staro = stanje;\nlong novo = staro + 10;\nstanje = novo;   // može prepisati tuđi upis':
+    'while (true)\n{\n    long staro = Interlocked.Read(ref stanje);\n    long novo = staro + 10;\n    if (Interlocked.CompareExchange(\n            ref stanje, novo, staro) == staro)\n        break;   // upisano\n}   // inače je netko bio brži: ponovi'}
+  function plain(){return g(r,'pl').checked}
+  function reset(){code();st={x:0,t:[{pc:0,old:null,nw:null},{pc:0,old:null,nw:null}],msg:''};draw()}
+  function step(i){var t=st.t[i];if(t.pc>=3){st.msg='Task '+'AB'[i]+' je gotov.';draw();return}
+    if(t.pc===0){t.old=st.x;st.msg='Task '+'AB'[i]+' čita '+st.x+'.';t.pc=1}
+    else if(t.pc===1){t.nw=t.old+10;st.msg='Task '+'AB'[i]+' računa '+t.nw+'.';t.pc=2}
+    else{if(plain()){st.msg='Task '+'AB'[i]+' upisuje '+t.nw+' preko '+st.x+'.'+(st.x!==t.old?' Jedno ažuriranje je izgubljeno.':'');st.x=t.nw;t.pc=3}
+      else if(st.x===t.old){st.x=t.nw;st.msg='CompareExchange: x je još '+t.old+', pa task '+'AB'[i]+' upisuje '+t.nw+'.';t.pc=3}
+      else{st.msg='CompareExchange: x je '+st.x+', a ne '+t.old+'. Ništa se ne upisuje. Task '+'AB'[i]+' ponovno čita.';t.pc=0}}
+    draw()}
+  function draw(){var h='<div class="cells"><span class="cell wide"><i>zajedničko stanje x</i>'+st.x+'</span>';
+    st.t.forEach(function(t,i){h+='<span class="cell wide"><i>task '+'AB'[i]+': staro / novo</i>'+(t.old==null?'-':t.old)+' / '+(t.nw==null?'-':t.nw)+'</span>'});
+    h+='</div>';st.t.forEach(function(t,i){h+='Task '+'AB'[i]+' sljedeće: '+(t.pc<3?names[t.pc]:'gotov')+'<br>'});
+    if(st.msg)h+=esc(st.msg)+'<br>';
+    if(st.t[0].pc>=3&&st.t[1].pc>=3)h+='<b>'+(st.x===20?'Ispravno: 20.':'Izgubljeno ažuriranje! Stanje je '+st.x+', a ne 20.')+'</b>';
+    g(r,'o').innerHTML=h;g(r,'a').disabled=st.t[0].pc>=3;g(r,'b').disabled=st.t[1].pc>=3}
+  g(r,'a').onclick=function(){step(0)};g(r,'b').onclick=function(){step(1)};g(r,'rs').onclick=reset;g(r,'pl').onchange=reset;
+  reset()};
+
+/* Blelloch stepper */
+builders.scan=function(r){
+  var init=[3,1,7,0,4,1,6,3],states=[];
+  (function(){var a=init.slice(),n=8;states.push({a:a.slice(),hi:[],src:[],ops:0,note:'Početak. Cilj: u svakoj ćeliji zbroj svih vrijednosti prije nje (prescan).'});
+    for(var d=1;d<n;d*=2){var hi=[],src=[],ns=[];for(var i=2*d-1;i<n;i+=2*d){ns.push('a['+i+'] = '+a[i-d]+' + '+a[i]+' = '+(a[i-d]+a[i]));src.push(i-d);a[i]+=a[i-d];hi.push(i)}
+      states.push({a:a.slice(),hi:hi,src:src,ops:hi.length,note:'Uzlazni prolaz, razmak para '+d+'. Zbroj svakog para ide u desnu ćeliju. '+ns.join('; ')+'.'})}
+    a[n-1]=0;states.push({a:a.slice(),hi:[n-1],src:[],ops:0,note:'Korijen se postavlja na 0, neutralni element zbrajanja.'});
+    for(var d2=n/2;d2>=1;d2/=2){var hi2=[],src2=[],ns2=[];for(var j=2*d2-1;j<n;j+=2*d2){var t=a[j-d2],par=a[j];ns2.push('lijevo a['+(j-d2)+'] = '+par+'; desno a['+j+'] = '+par+' + '+t+' = '+(par+t));a[j-d2]=par;a[j]=par+t;hi2.push(j-d2,j)}
+      states.push({a:a.slice(),hi:hi2,src:[],ops:hi2.length/2,note:'Silazni prolaz, razmak para '+d2+'. Lijeva ćelija preuzima vrijednost roditelja. Desna ćelija dobiva roditelja plus staru vrijednost lijeve. '+ns2.join('; ')+'.'})}
+    states[states.length-1].note+=' Gotovo: svaka ćelija sadrži zbroj svega prije nje.'})();
+  var k=0;
+  mk(r,'<p class="viz-t">Prođite korake stablastog prefiksnog zbroja</p><div class="btns"><button type="button" id="{u}pv">Natrag</button><button type="button" id="{u}nx">Sljedeći korak</button><button type="button" id="{u}rs">Ponovno</button></div>'+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre><div id="{u}o" role="status" aria-live="polite"></div>'+
+   '<p class="cap">Ćelije u jednoj razini ne ovise jedna o drugoj, pa se izvode paralelno; barijera razdvaja razine.</p>'+
+   '<p class="cap">Plave ćelije se upisuju u ovom koraku, a crtkane (lijevi partneri) se čitaju.</p>');
+  g(r,'code').textContent='// uzlazni prolaz\nfor (int d = 1; d < n; d *= 2)\n    Parallel.For(0, n / (2 * d), j =>\n        a[2*d*j + 2*d - 1] += a[2*d*j + d - 1]);\na[n - 1] = 0;   // korijen postaje 0\n// silazni prolaz\nfor (int d = n / 2; d >= 1; d /= 2)\n    Parallel.For(0, n / (2 * d), j =>\n    {\n        int i = 2*d*j + 2*d - 1;\n        int t = a[i - d];\n        a[i - d] = a[i];\n        a[i] += t;\n    });';
+  function draw(){var s=states[k],h='<div class="cells">';s.a.forEach(function(v,i){h+='<span class="cell'+(s.hi.indexOf(i)>=0?' hi':'')+(s.src.indexOf(i)>=0?' src':'')+'"><i>'+i+'</i>'+v+'</span>'});
+    h+='</div><p><b>Potez '+k+' od '+(states.length-1)+'.</b> '+esc(s.note)+(s.ops?' Zbrajanja u ovom potezu: '+s.ops+'.':'')+'</p>';g(r,'o').innerHTML=h;
+    g(r,'pv').disabled=k===0;g(r,'nx').disabled=k===states.length-1}
+  g(r,'nx').onclick=function(){if(k<states.length-1){k++;draw();if(k===states.length-1)g(r,'rs').focus()}};
+  g(r,'pv').onclick=function(){if(k>0){k--;draw()}};
+  g(r,'rs').onclick=function(){k=0;draw()};draw()};
+/* Deadlock */
+builders.deadlock=function(r){
+  var sc={
+    same:[['Task 1 uzima bravu A.','drži A','ne traži ništa','ne drži ništa','traži A'],['Task 2 pokušava uzeti A. Mora čekati, jer task 1 drži A.','drži A','traži B','ne drži ništa','čeka A'],['Task 1 uzima bravu B, radi, zatim oslobađa B i A.','ne drži ništa','gotovo','ne drži ništa','traži A'],['Task 2 sada uzima A, pa B. Oba taska završavaju.','gotovo','gotovo','gotovo','gotovo']],
+    diff:[['Task 1 uzima bravu A.','drži A','traži B','ne drži ništa','traži B'],['Task 2 uzima bravu B.','drži A','traži B','drži B','traži A'],['Task 1 pokušava uzeti B. Čeka task 2.','drži A','čeka B','drži B','traži A'],['Task 2 pokušava uzeti A. Čeka task 1. Oba čekaju zauvijek: kružno čekanje. To je zastoj (deadlock).','drži A','čeka B','drži B','čeka A']],
+    late:[['Task 1 uzima bravu A.','drži A','traži B','ne drži ništa','još nije krenuo'],['Task 1 uzima bravu B, radi, zatim oslobađa obje brave.','gotovo','gotovo','ne drži ništa','još nije krenuo'],['Task 2 uzima bravu B. Nitko ne drži A.','gotovo','gotovo','drži B','traži A'],['Task 2 uzima A i završava. Brave se uzimaju različitim redoslijedom, ali se taskovi nikad nisu preklapali. Krug nije nastao.','gotovo','gotovo','gotovo','gotovo']]};
+  var k=0;
+  var codes={
+    diff:'object A = new(), B = new();\nvar t1 = Task.Run(() =>\n{\n    lock (A) lock (B) Posao();   // prvo A, pa B\n});\nvar t2 = Task.Run(() =>\n{\n    lock (B) lock (A) Posao();   // prvo B, pa A\n});',
+    late:'object A = new(), B = new();\nvar t1 = Task.Run(() =>\n{\n    lock (A) lock (B) Posao();   // prvo A, pa B\n});\nvar t2 = Task.Run(() =>\n{\n    Thread.Sleep(1000);          // task 2 kasni\n    lock (B) lock (A) Posao();   // prvo B, pa A\n});',
+    same:'object A = new(), B = new();\nvar t1 = Task.Run(() =>\n{\n    lock (A) lock (B) Posao();   // prvo A, pa B\n});\nvar t2 = Task.Run(() =>\n{\n    lock (A) lock (B) Posao();   // isti redoslijed\n});'};
+  mk(r,'<p class="viz-t">Prođite korake: dva taska i dvije brave</p><div class="ctl"><label for="{u}m">Scenarij</label><select id="{u}m"><option value="diff">Različit redoslijed: task 1 uzima A pa B, task 2 uzima B pa A, i preklapaju se</option><option value="late">Različit redoslijed, ali task 2 kasni</option><option value="same">Isti redoslijed: oba taska uzimaju A, pa B</option></select></div><div class="btns"><button type="button" id="{u}nx">Sljedeći korak</button><button type="button" id="{u}rs">Ponovno</button></div>'+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre><div id="{u}o" role="status" aria-live="polite"></div>'+
+   '<p class="cap">Zastoj traži nepovoljan slijed događaja. Zato se ne pojavljuje u svakom izvođenju.</p>'+
+   '<p class="cap">Isti redoslijed uzimanja brava uklanja krug. To je jedan od četiri uvjeta zastoja.</p>');
+  function draw(){var m=g(r,'m').value,h='<ol>';g(r,'code').textContent=codes[m];for(var i=0;i<=k&&i<4;i++)h+='<li>'+sc[m][i][0]+'</li>';h+='</ol>';
+    var s=sc[m][k];h+='<div class="tw"><table><tr><th>Task</th><th>Drži</th><th>Čeka ili traži</th></tr><tr><td>1</td><td>'+s[1]+'</td><td>'+s[2]+'</td></tr><tr><td>2</td><td>'+s[3]+'</td><td>'+s[4]+'</td></tr></table></div>';
+    if(k>=3)h+='<b>'+(m==='diff'?'Zastoj (deadlock).':'Nema zastoja.')+'</b>';g(r,'o').innerHTML=h;g(r,'nx').disabled=k>=3}
+  g(r,'nx').onclick=function(){if(k<3){k++;draw();if(k>=3)g(r,'rs').focus()}};g(r,'rs').onclick=function(){k=0;draw()};g(r,'m').onchange=function(){k=0;draw()};draw()};
+/* Dining philosophers */
+builders.dining=function(r){
+  var S;
+  var codes={
+    naive:'// filozof i: vilice[i] i vilice[(i + 1) % 5]\nvoid Filozof(int i)\n{\n    lock (vilice[i])                 // lijeva vilica\n        lock (vilice[(i + 1) % 5])   // desna vilica\n            Jedi();\n}',
+    order:'void Filozof(int i)\n{\n    int a = Math.Min(i, (i + 1) % 5);   // niži broj\n    int b = Math.Max(i, (i + 1) % 5);\n    lock (vilice[a])\n        lock (vilice[b])\n            Jedi();\n}',
+    waiter:'var konobar = new SemaphoreSlim(4);   // najviše 4\nvoid Filozof(int i)\n{\n    konobar.Wait();\n    try\n    {\n        lock (vilice[i])\n            lock (vilice[(i + 1) % 5])\n                Jedi();\n    }\n    finally { konobar.Release(); }\n}'};
+  mk(r,'<p class="viz-t">Pet filozofa i pet vilica: pogledajte kada nastane zastoj</p>'+
+   sel('m','Strategija',[['naive','Svaki uzima lijevu vilicu, zatim desnu'],['order','Svaki prvo uzima vilicu s nižim brojem'],['waiter','Najviše četiri smiju istodobno uzeti vilicu (konobar)']])+
+   '<div class="btns">'+btn('nx','Sljedeća runda')+btn('rs','Ponovno')+'</div>'+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre><div id="{u}o" role="status" aria-live="polite"></div>'+
+   '<p class="cap">Filozof i treba vilice i i (i + 1) mod 5. U svakoj rundi uzima sljedeću vilicu ako je slobodna.</p>'+
+   '<p class="cap">Redoslijed i konobar uklanjaju kružno čekanje, pa nema zastoja.</p>');
+  var NAMES=['P0','P1','P2','P3','P4'];
+  function reset(){S={held:[[],[],[],[],[]],owner:[-1,-1,-1,-1,-1],ate:[0,0,0,0,0],round:0,dead:false,log:''};g(r,'code').textContent=codes[g(r,'m').value];draw()}
+  function need(i){var m=g(r,'m').value,f=[i,(i+1)%5];if(m==='order')f.sort(function(a,b){return a-b});return f}
+  function step(){if(S.dead||S.ate.every(function(x){return x}))return;
+    S.round++;var acted=0,log=[];
+    for(var i=0;i<5;i++){
+      if(S.ate[i])continue;
+      if(S.held[i].length===2){S.held[i].forEach(function(f){S.owner[f]=-1});S.held[i]=[];S.ate[i]=1;acted++;log.push(NAMES[i]+' je pojeo i odlaže obje vilice');continue}
+      var nd=need(i),nf=nd[S.held[i].length],holders=S.held.filter(function(h){return h.length>0}).length;
+      if(g(r,'m').value==='waiter'&&S.held[i].length===0&&holders>=4){log.push(NAMES[i]+' čeka konobara');continue}
+      if(S.owner[nf]===-1){S.owner[nf]=i;S.held[i].push(nf);acted++;log.push(NAMES[i]+' uzima vilicu '+nf+(S.held[i].length===2?' i počinje jesti':''))}
+      else log.push(NAMES[i]+' čeka vilicu '+nf)}
+    S.dead=acted===0&&!S.ate.every(function(x){return x});S.log=log.join('. ')+'.';draw()}
+  function draw(){var h='<div class="cells">';
+    for(var i=0;i<5;i++)h+='<span class="cell wide'+(S.held[i].length===2?' hi':'')+'"><i>'+NAMES[i]+(S.ate[i]?' · pojeo':'')+'</i>'+(S.held[i].length?'vilice '+S.held[i].join(', '):'-')+'</span>';
+    h+='</div>';
+    var done=S.ate.every(function(x){return x});
+    g(r,'o').innerHTML=h+'<b>Runda '+S.round+'.</b> '+esc(S.log||'Nitko još ne drži vilicu.')+(S.dead?'<br><b>Zastoj: svaki filozof drži jednu vilicu i čeka sljedeću. Nitko se ne može pomaknuti.</b>':done?'<br><b>Svi su jeli. Nema zastoja.</b>':'');
+    g(r,'nx').disabled=S.dead||done}
+  g(r,'m').onchange=reset;g(r,'nx').onclick=step;g(r,'rs').onclick=reset;reset()};
+/* Semaphore car park */
+builders.sema=function(r){
+  var st;
+  mk(r,'<p class="viz-t">Parkiralište s K mjesta: puštajte automobile i pogledajte što se dogodi</p>'+slider('K','Mjesta K = SemaphoreSlim(K)',1,6,1,3)+
+   '<div class="btns">'+btn('ar','Dolazi automobil (Wait)')+btn('lv','Najstariji automobil odlazi (Release)')+btn('bk','Automobil se pokvario (bez Release)')+btn('rs','Ponovno')+'</div>'+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre><div id="{u}o" role="status" aria-live="polite"></div>'+
+   '<p class="cap"><code>Wait</code> uzima dopuštenje, a <code>Release</code> ga vraća, pa je unutra istodobno najviše K taskova.</p>'+
+   '<p class="cap">Ako task preskoči <code>Release</code> (iznimka), dopuštenje je zauvijek izgubljeno. Zato <code>Release</code> ide u <code>finally</code>.</p>');
+  function reset(){st={inside:[],stuck:0,q:[],n:0};draw()}
+  function K(){return val(r,'K')}
+  function admit(){while(st.inside.length+st.stuck<K()&&st.q.length)st.inside.push(st.q.shift())}
+  function draw(){setv(r,'K',K());admit();
+    g(r,'code').textContent='var parkiraliste = new SemaphoreSlim('+K()+');  // K mjesta\n\nparkiraliste.Wait();          // automobil dolazi\ntry { Parkiraj(); }\nfinally\n{\n    parkiraliste.Release();   // automobil odlazi\n}\n// bez finally: pokvaren automobil ne vraća dopuštenje';
+    var free=K()-st.inside.length-st.stuck;
+    var h='<div class="cells">';for(var i=0;i<K();i++){var txt=i<st.inside.length?'automobil '+st.inside[i]:i<st.inside.length+st.stuck?'izgubljeno':'slobodno';h+='<span class="cell wide'+(i<st.inside.length?' hi':'')+'"><i>mjesto '+(i+1)+'</i>'+txt+'</span>'}h+='</div>';
+    g(r,'o').innerHTML=h+'Slobodna dopuštenja: <b>'+Math.max(0,free)+'</b> &nbsp; Izgubljena dopuštenja: <b>'+st.stuck+'</b> &nbsp; Automobili na čekanju: <b>'+st.q.length+'</b>'+(st.q.length?' ('+st.q.map(function(x){return 'automobil '+x}).join(', ')+')':'')+(st.stuck>=K()?'<br><b>Sva dopuštenja su izgubljena. Svaki novi automobil čeka zauvijek.</b>':'');
+    g(r,'lv').disabled=!st.inside.length;g(r,'bk').disabled=!st.inside.length}
+  g(r,'ar').onclick=function(){st.q.push(++st.n);draw()};
+  g(r,'lv').onclick=function(){st.inside.shift();draw()};
+  g(r,'bk').onclick=function(){st.inside.shift();st.stuck++;draw()};
+  g(r,'rs').onclick=reset;g(r,'K').addEventListener('input',draw);reset()};
+/* BlockingCollection */
+builders.blockcol=function(r){
+  var st;
+  mk(r,'<p class="viz-t">Proizvođač i potrošač dijele ograničeni red</p>'+slider('C','Kapacitet BlockingCollection',1,8,1,4)+
+   '<div class="btns">'+btn('p','Proizvedi stavku')+btn('c','Potroši stavku')+btn('d','CompleteAdding')+btn('rs','Ponovno')+'</div>'+
+   '<p class="gl-t">C# kod</p><pre><code id="{u}code"></code></pre><div id="{u}o" role="status" aria-live="polite"></div>'+
+   '<p class="cap"><code>Add</code> čeka kad je red pun, a <code>Take</code> kad je prazan, pa kapacitet sprječava da brz proizvođač napuni memoriju.</p>'+
+   '<p class="cap">Petlja <code>foreach</code> nad <code>GetConsumingEnumerable()</code> sama završi nakon <code>CompleteAdding</code>. Petlja <code>while (!bc.IsCompleted) bc.Take()</code> prvo provjeri pa uzme, što nije atomarno, pa <code>Take</code> može baciti iznimku.</p>');
+  function reset(){st={q:[],n:0,done:false,msg:''};draw()}
+  function draw(){var cap=val(r,'C');setv(r,'C',cap);if(st.q.length>cap)st.q.length=cap;
+    g(r,'code').textContent='var red = new BlockingCollection<int>('+cap+');   // kapacitet\n\n// proizvođač\nred.Add(x);              // čeka ako je red pun\nred.CompleteAdding();    // više stavki neće doći\n\n// potrošač\nforeach (var x in red.GetConsumingEnumerable())\n    Obradi(x);           // čeka ako je red prazan';
+    var h='<div class="cells">';for(var i=0;i<cap;i++)h+='<span class="cell'+(i<st.q.length?' hi':'')+'"><i>mjesto '+(i+1)+'</i>'+(i<st.q.length?st.q[i]:'-')+'</span>';h+='</div>';
+    var fin=st.done&&st.q.length===0;
+    g(r,'o').innerHTML=h+(st.msg?esc(st.msg)+'<br>':'')+(fin?'<b>Red je završen i prazan. Petlja potrošača završava.</b>':'Stavki u redu: <b>'+st.q.length+'</b> od '+cap);
+    g(r,'p').disabled=st.done;g(r,'c').disabled=fin;g(r,'d').disabled=st.done}
+  g(r,'p').onclick=function(){var cap=val(r,'C');if(st.q.length>=cap){st.msg='Red je pun: proizvođač čeka (Add blokira).'}else{st.q.push('#'+(++st.n));st.msg='Proizvođač je dodao stavku #'+st.n+'.'}draw()};
+  g(r,'c').onclick=function(){if(st.q.length===0){st.msg='Red je prazan: potrošač čeka (Take blokira).'}else{st.msg='Potrošač je uzeo '+st.q.shift()+'.'}draw()};
+  g(r,'d').onclick=function(){st.done=true;st.msg='Proizvođač je pozvao CompleteAdding. Više stavki neće doći.';draw()};
+  g(r,'rs').onclick=reset;g(r,'C').addEventListener('input',draw);reset()};
+document.querySelectorAll('.viz[data-w]').forEach(function(e){var b=builders[e.getAttribute('data-w')];if(b)try{b(e)}catch(x){e.textContent='Ovaj interaktivni widget nije se mogao učitati.'}});
+})();
+</script>
+
+<script>(function(){
+  document.querySelectorAll('.codebox').forEach(function(box){
+    box.addEventListener('click', function(e){
+      var t = e.target.closest('.tab');
+      if(!t) return;
+      box.querySelectorAll('.tab').forEach(function(x){
+        var on = x === t;
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      box.querySelectorAll('.pane').forEach(function(pn){
+        pn.classList.toggle('on', pn.dataset.p === t.dataset.p);
+      });
+    });
+  });
+})();
+</script>

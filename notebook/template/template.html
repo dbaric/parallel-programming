@@ -1,0 +1,254 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Document title – subtitle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: jedna obitelj fonta (Inter), osnovna jedinica razmaka 8px, jedan stupac teksta od 680px, uvlačivo kazalo lijevo, izvori kao tihe bilješke. */
+:root{
+  --u:8px;
+  --bg:#ffffff; --fg:#1f2328; --muted:#5b6470; --faint:#8b94a1; --line:#e5e8ec; --soft:#f5f7f9;
+  --accent:#1457d2; --accent-soft:#eaf1fd; --nbc:#1a6b45; --warn:#8a5a00; --warn-soft:#fdf3dc;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --rail:288px; --top:52px;
+  /* skala: xs 12 / s 14 / base 17 / lede 20 / h3 22 / h2 32 / h1 44, nista izvan nje */
+  --xs:12px; --s:14px; --base:17px; --lede:20px; --h3:22px; --h2:32px; --h1:44px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1216; --fg:#e4e7eb; --muted:#9aa3af; --faint:#6f7885; --line:#242a32; --soft:#171b21;
+  --accent:#7fa9ff; --accent-soft:#17233b; --nbc:#6fcf9f; --warn:#f0c377; --warn-soft:#2e2511; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --fg:#e4e7eb; --muted:#9aa3af; --faint:#6f7885; --line:#242a32; --soft:#171b21;
+  --accent:#7fa9ff; --accent-soft:#17233b; --nbc:#6fcf9f; --warn:#f0c377; --warn-soft:#2e2511; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:var(--base);line-height:1.7;font-weight:400;
+  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+/* plutajuća traka s tri gumba, bez zaglavlja */
+.dock{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;align-items:stretch;background:var(--fg);color:var(--bg);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:4px;gap:2px;max-width:calc(100vw - 24px)}
+.dock button{font:inherit;font-size:var(--s);font-weight:500;line-height:1;color:inherit;background:transparent;border:0;border-radius:999px;padding:12px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.dock button:hover{background:color-mix(in srgb,var(--bg) 16%,transparent)}
+.dock button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dock .ico{flex:none}
+.dock [aria-pressed="true"] .bm{fill:currentColor}
+.dock [aria-pressed="true"] .sl{display:none}
+.dock [aria-pressed="false"]{opacity:.75}
+.dock .sep{width:1px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin:8px 2px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:90;pointer-events:none}
+.btn:focus-visible,.ref:focus-visible,#card button:focus-visible,nav a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* raspored: jedan stupac, kazalo kao ladica */
+.shell{display:block;max-width:680px;margin:0 auto}
+nav.rail{position:fixed;z-index:80;left:0;top:0;bottom:0;width:min(340px,90vw);overflow:auto;background:var(--bg);border-right:1px solid var(--line);
+  padding:16px 16px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));font-size:var(--s);line-height:1.45;transform:translateX(-102%);transition:transform .2s}
+body.rail-on nav.rail{transform:none;box-shadow:0 0 48px rgba(0,0,0,.25)}
+nav.rail .rh{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-weight:600;font-size:var(--base)}
+nav.rail .rh button{font:inherit;font-size:var(--s);border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+nav.rail a{display:block;color:var(--muted);text-decoration:none;padding:6px 8px;border-radius:6px}
+nav.rail a:hover{background:var(--soft);color:var(--fg)}
+nav.rail a.ch{font-weight:600;color:var(--fg);margin-top:8px}
+nav.rail a.sec{padding-left:24px}
+nav.rail a.on{color:var(--accent);background:var(--accent-soft)}
+nav.rail .grp{display:none} nav.rail .grp.open{display:block}
+main{min-width:0;padding:64px 0 160px}
+/* naslovnica */
+.kick{font-size:var(--xs);font-weight:600;letter-spacing:.04em;color:var(--accent);margin:0 0 8px}
+h1{font-size:var(--h1);line-height:1.12;letter-spacing:-.025em;font-weight:700;margin:0 0 16px;text-wrap:balance}
+.intro{font-size:var(--lede);line-height:1.6;color:var(--muted);margin:0 0 32px}
+.howto{background:var(--soft);border-radius:12px;padding:16px 24px;margin:0 0 32px;font-size:var(--s);line-height:1.7}
+.howto p{margin:0}
+.toc{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.toc li{margin:0;border-bottom:1px solid var(--line)}
+.toc a{display:flex;gap:16px;align-items:baseline;padding:12px 0;color:var(--fg);text-decoration:none;font-weight:500;font-size:var(--base);line-height:1.4}
+.toc a b{display:none}
+.toc a:hover span{color:var(--accent)}
+/* poglavlja */
+section.chapter{padding-top:96px}
+section.chapter:first-of-type{padding-top:64px}
+section.chapter>h2{font-size:var(--h2);line-height:1.2;letter-spacing:-.02em;font-weight:700;margin:0 0 24px;text-wrap:balance}
+
+.lede{font-size:var(--lede);line-height:1.6;color:var(--muted);margin:0 0 24px}
+h3{font-size:var(--h3);line-height:1.3;letter-spacing:-.012em;font-weight:650;margin:56px 0 16px;text-wrap:balance}
+h5{font-size:var(--base);line-height:1.4;font-weight:600;color:var(--muted);margin:24px 0 8px}
+h4{font-size:var(--base);line-height:1.4;font-weight:600;margin:32px 0 8px}
+p{margin:0 0 16px}
+ul,ol{margin:0 0 16px;padding-left:24px}
+li{margin:0 0 8px;padding-left:4px} li:last-child{margin-bottom:0}
+li>ul,li>ol{margin:8px 0 0}
+p,li,td,th{overflow-wrap:break-word}
+b,strong{font-weight:600}
+i,em{font-style:italic}
+.callout{background:var(--accent-soft);border-radius:12px;padding:16px 24px;margin:24px 0;line-height:1.7}
+.callout>:last-child{margin-bottom:0}
+.callout p,.callout ul,.callout ol{margin-bottom:8px}
+.tw{overflow-x:auto;max-width:100%;margin:24px 0}
+table{border-collapse:collapse;font-size:var(--s);line-height:1.5;margin:0;width:100%;display:table}
+th,td{border-bottom:1px solid var(--line);padding:8px 16px 8px 0;text-align:left;vertical-align:middle}
+th{font-weight:600;color:var(--muted);font-size:var(--xs);border-bottom:1px solid var(--fg);white-space:nowrap}
+td:last-child,th:last-child{padding-right:0}
+pre{background:var(--soft);border-radius:12px;padding:16px 24px;overflow-x:auto;font-size:var(--s);line-height:1.6;margin:24px 0}
+code{font-family:var(--mono);font-size:.85em;background:var(--soft);padding:2px 6px;border-radius:6px}
+pre code{background:none;padding:0;font-size:inherit}
+mjx-container[display="true"]{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq{display:block;text-align:center;margin:16px 0}
+.eq .ref{margin-left:0}
+mjx-container[display="true"]{margin:8px 0!important}
+mjx-container:not([display]){white-space:nowrap;overflow:visible}
+.own-tag{font-size:var(--xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:2px 8px;white-space:nowrap;margin-left:4px;display:inline-block;line-height:1.4}
+.own-text{background:var(--warn-soft);border-radius:4px;padding:1px 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* izvori: tiha bilješka uz rečenicu */
+.ref{font-size:var(--xs);line-height:1;font-weight:500;color:var(--faint);cursor:pointer;white-space:nowrap;margin-left:4px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);vertical-align:2px;display:inline-block}
+.ref.nb{color:var(--nbc)}
+.ref:hover,.ref.open{background:var(--soft);color:var(--fg);border-color:var(--faint)}
+body.no-src .ref{display:none}
+#card{position:fixed;z-index:70;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.22);padding:16px 24px;width:min(480px,calc(100vw - 32px));max-height:min(70vh,520px);overflow:auto;font-size:var(--s);line-height:1.5}
+#card[hidden]{display:none}
+#card h5{margin:0 0 8px;font-size:var(--s);font-weight:600;line-height:1.35}
+#card .it+.it{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+#card .row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:start;margin:8px 0 0}
+#card .k{color:var(--muted);font-size:var(--xs);padding-top:2px}
+#card .v{font-family:var(--mono);font-size:var(--xs);word-break:break-all}
+#card button{font:inherit;font-size:var(--xs);border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:2px 8px;cursor:pointer}
+.src-index table{font-size:var(--s)}
+.src-index td:nth-child(2),.src-index td:nth-child(3){font-family:var(--mono);font-size:var(--xs);word-break:break-all;min-width:180px}
+@media (max-width:600px){@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.shell,nav.rail,.dock .track,</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global',displayAlign:'center'}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+<div id="bar" aria-hidden="true"></div>
+<div class="shell">
+<nav class="rail" id="rail" aria-label="Kazalo"><div class="rh"><span>Kazalo</span><button type="button" id="railX">Zatvori</button></div><div id="railBody"></div></nav>
+<main>
+<p class="kick">Kicker label</p>
+<h1>Document title</h1>
+<p class="intro">Short introduction sentence describing the document scope and how sources are cited.</p>
+<div class="howto"><p><b>How to read.</b> Short explanation with an example source tag <span class="ref">Src A · p. 1</span> or <span class="ref nb">Notebook · cell 1</span>. Click a tag to open file paths. The "Izvori" button hides and restores all tags. The tag <span class="own-tag">own note</span> marks a short explanation that is not from a source.</p></div>
+<ol class="toc" id="toc"></ol>
+<section id="ch1" class="chapter">
+<h2>Chapter one title</h2>
+<p class="lede">Lede paragraph for chapter one. Placeholder text. <span class="ref" data-k="s:p01:02"></span><span class="ref" data-k="s:p01:03"></span></p>
+
+<h3>Section heading (h3)</h3>
+<p>Body paragraph with <b>bold</b>, <i>italic</i>, inline code <code>code_ident</code> and inline math \(x_i\). <span class="ref" data-k="s:p01:02"></span></p>
+<p>List intro:</p>
+<ul>
+<li>Bullet item one. <span class="ref" data-k="s:p01:03"></span></li>
+<li>Bullet item two.</li>
+</ul>
+<ol>
+<li>Numbered item one.</li>
+<li>Numbered item two.</li>
+</ol>
+<div class="callout"><p><b>Ključna ideja.</b> Callout text placeholder. <span class="ref" data-k="s:p01:03"></span></p></div>
+
+<h4>Subsection heading (h4)</h4>
+<div class="tw"><table>
+<tr><th>Column A</th><th>Column B</th><th>Column C</th></tr>
+<tr><td>Cell</td><td>Cell with math \((x, y)\)</td><td>Cell</td></tr>
+<tr><td>Cell</td><td>Cell</td><td>Cell</td></tr>
+</table></div>
+<span class="ref" data-k="s:p01:08"></span>
+<h5>Minor heading (h5)</h5>
+<span class="eq">\[ y = f(x) = \sum_i w_i x_i + b. \]</span>
+<pre><code>def example():
+    return "code block placeholder"</code></pre>
+<div class="callout"><b>Pazi.</b> Callout without inner paragraph, with <span class="own-text">highlighted own text</span><span class="own-tag">vlastito objašnjenje</span> placeholder. <span class="ref" data-k="n:02-perceptron__perceptron:2"></span></div>
+</section>
+
+<section id="ch2" class="chapter">
+<h2>Chapter two title</h2>
+<p class="lede">Lede paragraph for chapter two. Placeholder text. <span class="ref" data-k="s:p02:02"></span></p>
+<h3>Another section heading</h3>
+<p>Body paragraph placeholder. <span class="ref" data-k="n:02-perceptron__perceptron:2"></span><span class="ref" data-k="n:02-perceptron__perceptron:3"></span></p>
+</section>
+
+<section class="chapter src-index" id="sources"><h2>Popis izvora</h2>
+<p class="lede">Note about how the sources were prepared.</p>
+<div class="tw"><table><tr><th>Izvor</th><th>Putanja u repozitoriju</th><th>Transkripcija</th><th>Navedeno</th></tr><tr><td>Source A</td><td>path/to/source-a.pdf</td><td>path/to/source-a.md</td><td>2</td></tr><tr><td>Notebook B</td><td>path/to/notebook-b.ipynb</td><td>path/to/notebook-b.md</td><td>2</td></tr></table></div>
+</section>
+</main></div>
+<div id="card" hidden role="dialog" aria-label="Izvor"></div>
+<div class="dock" role="toolbar" aria-label="Alati">
+  <button type="button" id="railBtn" aria-controls="rail" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h12M2 8h12M2 12h12"/></svg>Kazalo</button>
+  <span class="sep"></span>
+  <button type="button" id="srcBtn" aria-pressed="true" title="Prikaži ili sakrij oznake izvora uz tvrdnje"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path class="bm" d="M4 2h8v12l-4-3-4 3z"/><path class="sl" d="M2 14L14 2"/></svg>Izvori</button>
+  <span class="sep"></span>
+  <button type="button" id="theme"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>Tema</button>
+</div>
+<script>
+var DECK={"p01": {"titles": {"2": "Slide title A", "3": "Slide title B", "8": "Slide title C"}}, "p02": {"titles": {"2": "Slide title D"}}}, NB={"02-perceptron__perceptron": {"path": "path/to/notebook.ipynb", "chip": "Notebook chip", "label": "Notebook label", "figs": {"2": "path/to/figure.png"}}};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var dn=function(p){return parseInt(p.slice(1),10)};
+/* spoji uzastopne oznake u jednu */
+(function(){var refs=[].slice.call(document.querySelectorAll('.ref[data-k]')),done=new Set();
+  refs.forEach(function(r){if(done.has(r))return;var run=[r],n=r;
+    for(;;){var s=n.nextSibling;while(s&&s.nodeType===3&&!s.textContent.trim())s=s.nextSibling;
+      if(s&&s.nodeType===1&&s.classList.contains('ref')&&s.hasAttribute('data-k')){run.push(s);n=s}else break}
+    run.forEach(function(x){done.add(x)});
+    r.setAttribute('data-keys',run.map(function(x){return x.getAttribute('data-k')}).join(','));
+    run.slice(1).forEach(function(x){x.remove()})})})();
+function label(keys){var P=keys.map(function(k){return k.split(':')}),f=P[0];
+  var same=P.every(function(p){return p[0]===f[0]&&p[1]===f[1]});
+  var nums=P.map(function(p){return parseInt(p[2],10)});
+  var shown=nums.length>4?nums.slice(0,3).join(', ')+' i još '+(nums.length-3):nums.join(', ');
+  if(!same)return keys.length+' izvora';
+  if(f[0]==='s')return 'Pred. '+dn(f[1])+' · '+(nums.length>1?'sl. ':'sl. ')+shown;
+  var n=NB[f[1]];return (n?n.chip:'Bilježnica')+' · ćel. '+shown}
+document.querySelectorAll('.ref[data-keys]').forEach(function(r){
+  var keys=r.getAttribute('data-keys').split(',');r.tabIndex=0;r.setAttribute('role','button');
+  if(keys[0].charAt(0)==='n')r.classList.add('nb');r.textContent=label(keys)});
+var card=document.getElementById('card'),cur=null;
+function row(k,v){var d=el('div','row');d.appendChild(el('span','k',k));d.appendChild(el('span','v',v));var b=el('button',null,'Kopiraj');b.type='button';
+  b.onclick=function(e){e.stopPropagation();try{navigator.clipboard.writeText(v).then(function(){b.textContent='Kopirano'},function(){b.textContent='Označi'})}catch(x){b.textContent='Označi'}};d.appendChild(b);return d}
+function item(k){var p=k.split(':'),it=el('div','it');
+  if(p[0]==='s'){var d=DECK[p[1]],n=parseInt(p[2],10),nn=('0'+n).slice(-2);
+    it.appendChild(el('h5',null,'Predavanje '+dn(p[1])+' · slajd '+n+(d&&d.titles[n]?' · '+d.titles[n]:'')));
+    it.appendChild(row('Slika slajda','theory/sources/slides/'+p[1]+'/s-'+nn+'.png'));
+    it.appendChild(row('PDF (str. '+n+')','theory/sources/pdf/'+p[1]+'.pdf'));
+    it.appendChild(row('Transkripcija','theory/lectures/'+p[1]+'.md  (## Slide '+nn+')'));
+  }else{var n=NB[p[1]],c=parseInt(p[2],10),cc=('0'+c).slice(-2);
+    it.appendChild(el('h5',null,(n?n.label:p[1])+' · ćelija '+c));
+    it.appendChild(row('Bilježnica',n?n.path:p[1]));
+    it.appendChild(row('Transkripcija','theory/notebooks/'+p[1]+'.md  (## Cell '+cc+')'));
+    if(n&&n.figs&&n.figs[c])it.appendChild(row('Slika izlaza',n.figs[c]))}
+  return it}
+function show(r){card.textContent='';r.getAttribute('data-keys').split(',').forEach(function(k){card.appendChild(item(k))});
+  card.hidden=false;var b=r.getBoundingClientRect(),w=card.offsetWidth,h=card.offsetHeight;
+  var x=Math.max(8,Math.min(b.left,innerWidth-w-8)),y=b.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,b.top-h-8);
+  card.style.left=x+'px';card.style.top=y+'px';if(cur)cur.classList.remove('open');cur=r;r.classList.add('open')}
+function hide(){card.hidden=true;if(cur)cur.classList.remove('open')}
+document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('.ref[data-keys]');
+  if(r){if(cur===r&&!card.hidden){hide();return}show(r);return}if(!card.contains(e.target))hide()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')hide();
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('ref')){e.preventDefault();e.target.click()}});
+/* kazalo */
+var rail=document.getElementById('railBody'),railNav=document.getElementById('rail'),toc=document.getElementById('toc'),links=[],groups={};
+document.querySelectorAll('section.chapter').forEach(function(s,i){
+  var h=s.querySelector('h2');if(!h)return;var isSrc=s.id==='sources';
+  var a=el('a','ch',h.textContent);a.href='#'+s.id;a.dataset.t=s.id;rail.appendChild(a);links.push(a);
+  if(!isSrc){var li=el('li'),t=el('a');t.href='#'+s.id;t.appendChild(el('span',null,h.textContent));li.appendChild(t);toc.appendChild(li)}
+  var g=el('div','grp');g.id='g-'+s.id;rail.appendChild(g);groups[s.id]=g;
+  s.querySelectorAll('h3').forEach(function(t,j){if(!t.id)t.id=s.id+'-s'+j;var b=el('a','sec',t.textContent);b.href='#'+t.id;b.dataset.t=t.id;g.appendChild(b);links.push(b)})});
+var heads=links.map(function(a){return document.getElementById(a.dataset.t)}),tick=false;
+function upd(){tick=false;var dh=document.documentElement,mx=dh.scrollHeight-innerHeight;document.getElementById('bar').style.width=(mx>0?Math.min(100,scrollY/mx*100):0)+'%';
+  var idx=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].getBoundingClientRect().top<innerHeight*0.3)idx=i}
+  var chap=null;for(var j=idx;j>=0;j--){if(links[j].classList.contains('ch')){chap=links[j].dataset.t;break}}
+  Object.keys(groups).forEach(function(k){groups[k].classList.toggle('open',k===chap)});
+  links.forEach(function(a,i){a.classList.toggle('on',i===idx)})}
+addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
+/* kontrole */
+var B=document.body,rb=document.getElementById('railBtn');
+function setRail(on){B.classList.toggle('rail-on',on);rb.setAttribute('aria-expanded',on);if(on)upd()}
+rb.onclick=function(e){e.stopPropagation();setRail(!B.classList.contains('rail-on'))};
+document.getElementById('railX').onclick=function(){setRail(false)};
+railNav.addEventListener('click',function(e){if(e.target.closest('a'))setRail(false)});
+document.addEventListener('click',function(e){if(B.classList.contains('rail-on')&&!railNav.contains(e.target))setRail(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')setRail(false)});
+var sb=document.getElementById('srcBtn');
+function setSrc(on,save){B.classList.toggle('no-src',!on);sb.setAttribute('aria-pressed',on);hide();if(save){try{localStorage.setItem('nnSrc2',on?'1':'0')}catch(e){}}}
+sb.onclick=function(){setSrc(B.classList.contains('no-src'),true)};
+var srcOn=true;try{srcOn=localStorage.getItem('nnSrc2')!=='0'}catch(e){}
+setSrc(srcOn,false);
+try{var T=localStorage.getItem('nnTheme');if(T)document.documentElement.setAttribute('data-theme',T)}catch(e){}
+document.getElementById('theme').onclick=function(){var d=document.documentElement,c=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=c==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('nnTheme',n)}catch(e){}};
+upd();
+</script>
+
+</body></html>
